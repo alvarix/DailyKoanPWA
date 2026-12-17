@@ -22,6 +22,25 @@ If the phone loses permission or its subscription is no longer registered, the a
 
 In short: **phone → droplet registry → hourly sender → push provider → phone’s service worker → iOS notification**. The banner body is chosen at the last stage; registration and delivery can succeed even if the wrong text appears.
 
+## Dec 14 update — settings review and observation
+
+Alvar found that Daily Koan was still selected for Scheduled Summary in another iPhone setting after he thought he'd disabled summary delivery, and turned that selection off. On Dec 13, the trace recorded provider acceptance, worker receipt, and a successful display request; whether the notification was seen that day is not established by the trace. On Dec 14, Alvar reported seeing the scheduled notification, with the same successful trace. This is encouraging but does **not** prove that Scheduled Summary caused every earlier miss. Continue observing the same install for two to three scheduled notifications without further changes; record each date, expected and actual time, and whether the notification was visible and contained the held koan.
+
+Earlier context: on Dec 10 a manual push to subscription 11 appeared after reopening the app without re-subscribing; on Dec 11 two manual sends reached the worker at the same second, one after a 59-second delay. On another morning the worker requested display but no notification was observed. These are separate clues, not proof that reopening, force-closing, or summary settings caused the misses. Alvar's partner reported continued delivery on her phone.
+
+### iPhone settings review before changing app code
+
+Settings names and paths vary by iOS release. Record the iOS version, which Home Screen installation is being tested, the current settings and the time **before** changing anything. Inspect only; change one setting at a time where feasible and record each change. Don't reinstall, clear website data, toggle the subscription, or remove duplicate entries just to diagnose.
+
+1. **App permission and presentation:** In Settings → Notifications → Daily Koan, check Allow Notifications, Lock Screen, Notification Center and Banners; note banner style, sounds and badges. An alert can be absent from the Lock Screen yet present in Notification Center. Record any duplicate Daily Koan entries rather than assuming which belongs to this install.
+2. **Scheduled Summary:** Check Settings → Notifications → Scheduled Summary and the Daily Koan-specific notification settings for any summary or delivery choices. Record the summary switch, summary times, and whether Daily Koan is selected in every relevant place. Alvar found a separate selection after the first check; don't assume a single screen establishes the full state. A successful worker display request does not prove the user saw an immediate alert.
+3. **Focus / Do Not Disturb:** Note the active Focus, its schedule and app allow/silence lists. Daily Koan appeared three times in Alvar's list, one without an icon; their identity is unconfirmed. Record all three and whether they are allowed or silenced. Note the Time Sensitive setting, but do not assume the app's pushes have iOS time-sensitive interruption level merely because this switch is enabled.
+4. **Screen Time / Downtime:** Record whether Downtime is enabled, its schedule and whether Daily Koan appears under Always Allowed. This is separate from Focus. If missing from the list, document it; don't assume why or that allowing Safari covers the Home Screen app.
+5. **Operating conditions:** Record whether the phone was locked, online, in Low Power Mode, recently updated or restarted, and whether the app was backgrounded normally or swiped closed. A Home Screen app and a Safari or desktop tab may have separate storage and settings. Verify a suspected lifecycle cause with a controlled comparison, not an assumption about platform behavior.
+6. **Correlate before intervening:** Check the scheduled attempt for the *current* subscription using `sudo -u koan bash /opt/dailykoan/commands.sh trace 11` on the droplet (verify the ID if the install or subscription changed). Provider acceptance, worker receipt, and a resolved display request are different stages; missing receipts can also be delayed or fail to report. Check Notification Center and the user's actual observation separately. Never paste endpoint URLs, subscription keys, receipt tokens, or unfiltered logs.
+
+For a controlled test, keep the phone and app state comparable and record banner and Notification Center results. Clear an earlier test notification **after noting it** when testing presentation, since the app reuses a notification tag. If testing replacement itself, leave the first notification in place. Manual tests do not count as scheduled-delivery acceptance.
+
 ## What happened
 
 - Alvar reports another apparent deregistration without a code change. It is not yet known whether iOS lost permission, the installed app lost its local subscription, the server lost the matching record, or the banner was simply missing. Capture the exact symptom before repair.
