@@ -6,6 +6,11 @@
 - Push notifications show the held koan’s text from the device (or today’s text in Daily mode). No custom title is set; tapping opens the app.
 - Settings migration v3 preserves the old bookmark as a one-time seed and leaves delivery settings, dedupe dates, and subscriptions intact.
 
+### Ops (droplet: unattended upgrades + Brevo reports)
+- `system/auto-updates/sendmail-brevo-adapter`: a sendmail-compatible adapter that reads unattended-upgrades mail from stdin and posts it via the Brevo v3/smtp/email API.
+- `system/auto-updates/apt-daily-upgrade.service.d/10-dailykoan-brevo-mail.conf`: binds the adapter over `/usr/sbin/sendmail` only inside `apt-daily-upgrade.service`, loads the Brevo API key/sender/recipient as root-only systemd credentials, and suspends `needrestart` for the unit.
+- `system/auto-updates/apt.conf.d/55dailykoan-unattended-upgrades.template`: configures unattended-upgrades `Mail`, `Sender`, `MailReport "always"`, and a conditional automatic reboot at `03:00` UTC when required. The [deployment recap](docs/006.2--llm--droplet-auto-updates-recap.md) records the verified reboot and Brevo tests. The [stable-update reminder spec](docs/006.3--llm--spec--stable-update-reminders.md) is proposed only; unattended origins are unchanged.
+
 ## [0.2.0] — Push title = koan title (002.2 follow-up)
 
 ### Changed
