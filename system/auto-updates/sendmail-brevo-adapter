@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Sendmail-style adapter that forwards unattended-upgrades reports to Brevo.
+
+This script is intentionally compatible with the classic /usr/sbin/sendmail
+interface used by unattended-upgrades:
+
+  sendmail [-t] [-i] [-oi] [-f sender] < message
+
+It parses the RFC 5322 message from stdin, decodes headers, and posts the
+result as a transactional email via the Brevo REST API.  The Brevo API key
+and the canonical sender address are read from the systemd credentials
+directory so they never appear in command lines or logs.
+
+Expected credentials (loaded by the systemd drop-in):
+  $CREDENTIALS_DIRECTORY/brevo_api_key
+  $CREDENTIALS_DIRECTORY/brevo_sender
+  $CREDENTIALS_DIRECTORY/brevo_recipient
+"""
+
+import email
+import email.header
+import email.parser
+import email.policy
+import email.utils
+import json
+import os
+import ssl
+import sys
+import syslog
+import urllib.error
+import urllib.request
+from typing import Optional
+
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def log(level: int, message: str) -> None:
+    """Send a line to syslog and also mirror it to stderr for the journal."""
+    syslog.syslog(level, message)
+    print(message, file=sys.stderr)
+
+
+def load_credential(name: str) -> str:
+    """Read a single-line credential from the systemd credentials directory."""
+    cred_dir = os.environ.get("CREDENTIALS_DIRECTORY", "/root/.credentials")
+    path = os.path.join(cred_dir, name)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            value = f.read().strip()
+        if not value:
+            raise ValueError("empty file")
+        return value
+    except Exception as exc:  # noqa: BLE001 -- we want friendly logs
+        log(syslog.LOG_ERR, f"Cannot read credential {name} from {path}: {exc}")
+        sys.exit(1)
+
+
+def decode_header_value(value: str) -> str:
+    """Decode RFC 2047 encoded-words into a plain Unicode string."""
+    parts = email.header.decode_header(value)
+    out = []
+    for text, charset in parts:
+        if isinstance(text, bytes):
+            out.append(text.decode(charset or "utf-8", errors="replace"))
+        else:
+            out.append(text)
+    return "".join(out)
+
+
+def parse_sendmail_args(argv: list[str]) -> tuple[Optional[str], bool]:
+    """Parse the tiny subset of sendmail flags unattended-upgrades uses.
+
+    Returns:
+        sender_override: value of -f, if present
+        has_t: whether -t was seen (recipients come from message headers)
+    """
+    sender_override = None
+    has_t = False
+    it = iter(argv)
+    for arg in it:
+        if arg in ("-t", "-i", "-oi"):
+            if arg == "-t":
+                has_t = True
+        elif arg == "-f":
+            try:
+                sender_override = next(it)
+            except StopIteration:
+                log(syslog.LOG_ERR, "sendmail flag -f requires an address")
+                sys.exit(2)
+        elif arg == "--":
+            break
+        else:
+            log(syslog.LOG_ERR, f"Unsupported sendmail flag: {arg}")
+            sys.exit(2)
+    return sender_override, has_t
+
+
+def extract_message_text(msg: email.message.Message) -> str:
+    """Return the plain-text body of a message, falling back to the raw payload."""
+    body_part = msg.get_body(preferencelist=("plain", "html"))
+    if body_part is not None:
+        content = body_part.get_content()
+        if isinstance(content, bytes):
+            return content.decode("utf-8", errors="replace")
+        return content or ""
+
+    payload = msg.get_payload()
+    if isinstance(payload, bytes):
+        return payload.decode("utf-8", errors="replace")
+    if isinstance(payload, str):
+        return payload
+    if isinstance(payload, list):
+        return "\n".join(str(p) for p in payload)
+    return ""
+
+
+def build_payload(msg: email.message.Message) -> dict:
+    """Build a Brevo v3/smtp/email payload from a parsed email.Message."""
+    api_key = load_credential("brevo_api_key")
+    verified_sender = load_credential("brevo_sender")
+    default_recipient = load_credential("brevo_recipient")
+
+    raw_to = msg.get("To") or default_recipient
+    raw_from = msg.get("From") or ""
+    raw_subject = msg.get("Subject", "unattended-upgrades report")
+
+    # Prefer addresses from -f / From headers for Reply-To, but never use an
+    # unverified address as the Brevo sender because Brevo will reject it.
+    _, from_addr = email.utils.parseaddr(raw_from)
+    _, to_addr = email.utils.parseaddr(raw_to)
+    if not to_addr:
+        to_addr = default_recipient
+        if not to_addr:
+            log(syslog.LOG_ERR, "No recipient address available")
+            sys.exit(1)
+
+    body_text = extract_message_text(msg)
+    subject = decode_header_value(raw_subject)
+
+    payload = {
+        "sender": {"email": verified_sender},
+        "to": [{"email": to_addr}],
+        "subject": subject,
+        "textContent": body_text,
+    }
+    if from_addr and from_addr != verified_sender:
+        payload["replyTo"] = {"email": from_addr}
+
+    return payload, api_key
+
+
+def send(payload: dict, api_key: str) -> None:
+    """POST the payload to Brevo and return only on HTTP 2xx."""
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        BREVO_API_URL,
+        data=data,
+        headers={
+            "Accept": "application/json",
+            "api-key": api_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=15, context=ssl.create_default_context()
+        ) as response:
+            _ = response.read()
+            log(syslog.LOG_INFO, f"Brevo accepted report: HTTP {response.status}")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        log(syslog.LOG_ERR, f"Brevo rejected report: HTTP {exc.code} {detail}")
+        sys.exit(1)
+    except Exception as exc:  # noqa: BLE001
+        log(syslog.LOG_ERR, f"Brevo request failed: {exc}")
+        sys.exit(1)
+
+
+def main() -> None:
+    """Entry point: parse arguments, read stdin as mail, send via Brevo."""
+    syslog.openlog(ident="dailykoan-updates-mail", logoption=syslog.LOG_PID)
+    sender_override, _has_t = parse_sendmail_args(sys.argv[1:])
+    parser = email.parser.BytesParser(policy=email.policy.default)
+    message = parser.parse(sys.stdin.buffer)
+    if sender_override:
+        message.replace_header("From", sender_override)
+    payload, api_key = build_payload(message)
+    send(payload, api_key)
+
+
+if __name__ == "__main__":
+    main()

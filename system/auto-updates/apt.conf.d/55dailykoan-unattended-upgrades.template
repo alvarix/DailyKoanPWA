@@ -1,0 +1,24 @@
+# DailyKoanPWA unattended-upgrades tuning
+#
+# Place this file at /etc/apt/apt.conf.d/55dailykoan-unattended-upgrades
+# on the droplet as root.  It leaves the allowed origins in the vendor's
+# 50unattended-upgrades unchanged (currently noble + noble-security, with
+# noble-updates disabled).  The API key is NOT here; it is loaded from
+# /root/.credentials via the systemd drop-in.
+
+// Where to send the report.
+Unattended-Upgrade::Mail "BREVO_RECIPIENT";
+
+// Verified Brevo sender address, used in the From header.
+Unattended-Upgrade::Sender "BREVO_SENDER";
+
+// Send a report every run while we are proving delivery.  Switch to
+// "on-change" once you trust the flow.
+Unattended-Upgrade::MailReport "always";
+
+// Whole-droplet automatic reboots.  Time is interpreted in the system
+// timezone (this droplet normally uses UTC).  Set WithUsers so a stray
+// SSH session does not block a security reboot.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "03:00";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
