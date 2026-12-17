@@ -68,6 +68,8 @@ Three runbooks, in execution order:
 2. [docs/001.11--llm--MIGRATE_TO_FORGE.md](docs/001.11--llm--MIGRATE_TO_FORGE.md) — later, once stable: switch the standalone droplet to the Forge-managed droplet, configured the same way as wmw. Execution checklist: docs/001.12--usr--migrate-to-forge-checklist.md
 3. [docs/001.1--llm--FORGE_DEPLOYMENT.md](docs/001.1--llm--FORGE_DEPLOYMENT.md) — the 2026-10-24 nginx postmortem; its Section B safety rules are mandatory reading before any Forge nginx edit
 
+For droplet maintenance, see [automatic security updates](docs/006.2--llm--droplet-auto-updates-recap.md) and [update email formats and verification](docs/006.5--llm--status--update-email-format.md).
+
 ## Requirements
 
 - Python 3.9+ (venv runs 3.9.6; pyproject/ruff target `py39`)
