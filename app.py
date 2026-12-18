@@ -4,6 +4,7 @@
 import os
 import re
 import warnings
+from itertools import groupby
 from urllib.parse import urlparse
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
@@ -101,6 +102,19 @@ def index():
     """Serve today's UTC-date koan; the browser may resume its bookmark."""
     koans = load_koans()
     return _render_koan(koans, daily_index(len(koans)), is_home=True)
+
+
+@app.route("/about")
+def about():
+    """Render the ordered koan index without changing reading state."""
+    koans = load_koans()
+    groups = [
+        (name, list(entries))
+        for name, entries in groupby(
+            enumerate(koans), key=lambda entry: entry[1].get("group") or "Other sources"
+        )
+    ]
+    return render_template("about.html", groups=groups, total_koans=len(koans))
 
 
 @app.route("/koan/<int:index>")
@@ -222,12 +236,18 @@ def api_unsubscribe():
 @app.post("/api/push-receipt")
 def push_receipt():
     """Accept a bounded, capability-authenticated worker receipt."""
-    if not same_origin() or request.content_length is None or request.content_length > 256:
+    if (
+        not same_origin()
+        or request.content_length is None
+        or request.content_length > 256
+    ):
         return "", 400
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return "", 400
-    return "", 204 if delivery_trace.receipt(data.get("token"), data.get("stage")) else 404
+    return "", 204 if delivery_trace.receipt(
+        data.get("token"), data.get("stage")
+    ) else 404
 
 
 @app.route("/manifest.json")

@@ -26,6 +26,7 @@ from koan_selector import (
 # ('bytes' object has no attribute 'encode' — CHANGELOG 0.1.3).
 VAPID_PRIVATE_PATH = os.path.join(os.path.dirname(__file__), "vapid_private.pem")
 
+
 def get_subscriptions():
     """All active push subscriptions (endpoint, p256dh, auth)."""
     conn = koan_selector.connect()
@@ -98,9 +99,15 @@ def traced_send(subscription, payload, vapid_private_key):
         token = delivery_trace.begin(subscription[3])
     except Exception:
         print("Push trace setup unavailable")
-    result = send_push(subscription, {**payload, "trace": token} if token else payload, vapid_private_key)
+    result = send_push(
+        subscription,
+        {**payload, "trace": token} if token else payload,
+        vapid_private_key,
+    )
     if token:
-        print(f"Push trace: {delivery_trace.trace_id(token)[:16]} subscription_id={subscription[3]}")
+        print(
+            f"Push trace: {delivery_trace.trace_id(token)[:16]} subscription_id={subscription[3]}"
+        )
         try:
             delivery_trace.finish(token, result)
         except Exception:
@@ -127,14 +134,18 @@ def main():
     local_date, local_hhmm = delivery_window(settings, now)
     if not select_push(settings, now):
         if not is_delivery_time(settings, now):
-            print(f"Before delivery: local time {local_hhmm}, scheduled {settings['push_time']}.")
+            print(
+                f"Before delivery: local time {local_hhmm}, scheduled {settings['push_time']}."
+            )
         else:
             print(f"Already delivered today — dedupe (local_date={local_date}).")
         print("Done. Sent: 0, Removed dead: 0, Failed (kept): 0")
         return
 
     koans = load_koans()
-    payload = build_payload(koans[daily_index(len(koans), now.date().isoformat())]["koan_text"])
+    payload = build_payload(
+        koans[daily_index(len(koans), now.date().isoformat())]["koan_text"]
+    )
     subscriptions = get_subscriptions()
     print(f"Sending to {len(subscriptions)} subscription(s)...")
     print(f"Daily notification trigger for {local_date} ({settings['push_timezone']}).")
@@ -152,10 +163,13 @@ def main():
             # Error (network, key, crypto): KEEP the subscription, just report.
             failed += 1
 
-    # Dedupe keys only after a completed send loop (crash => re-send, not skip).
-    # 0.1.8: date is the LOCAL delivery date in push_timezone (one push per
-    # local day — the hourly ticks after the first delivery all dedupe here).
-    mark_pushed(date=local_date)
+    # A day with no accepted sends remains eligible for the next timer run.
+    # One acceptance consumes the day: retrying a partial failure would also
+    # resend to successful recipients without per-subscription accounting.
+    if sent:
+        mark_pushed(date=local_date)
+    else:
+        print("No sends accepted; the next timer run can retry.")
 
     print(f"Done. Sent: {sent}, Removed dead: {dead}, Failed (kept): {failed}")
 

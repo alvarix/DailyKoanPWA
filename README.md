@@ -6,7 +6,8 @@ A minimal, Zen-inspired progressive web app that shows koan text in a daily noti
 
 - **Held or Daily koan**: Hold keeps your reading position on this device. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
 - **Delivery as data**: the push arrives once a day at your chosen local time (`push_time` + `push_timezone` in the drawer, DST-correct); the systemd timer ticks hourly and the settings gate decides which tick sends
-- **Ordered progression**: koans walk the classic texts (Mumonkan → Blue Cliff Record → others) case by case; a Random mode jumps instead
+- **Ordered progression**: koans walk the classic texts (Mumonkan → Blue Cliff Record → others) case by case; Random browses without moving the bookmark
+- **About and index**: view the app's history, progression, and saved position from the settings drawer
 - **Push Notifications**: iOS Safari 16.4+ and modern browsers via Web Push API; the alert carries the koan body itself
 - **Full Koan Page**: Title, source, dual commentary, and verse — collapsed by default, calm to open
 - **Night Mode**: follows your system appearance by default; System/Light/Dark per device in the drawer
@@ -19,7 +20,7 @@ A minimal, Zen-inspired progressive web app that shows koan text in a daily noti
 1. Clone the repo
 2. Create a virtualenv: `python3 -m venv venv && source venv/bin/activate`
 3. Install deps: `pip install -r requirements.txt`
-4. Generate icons: `python3 init_icons.py`
+4. Use the included icons. `init_icons.py` is an optional placeholder generator and **overwrites all three icons**; don't run it if you want to keep the artwork.
 5. Generate VAPID keys: `python3 init_vapid.py`
 6. Initialize the database: `python3 init_db.py` (also seeds the `settings` table)
 7. Start the dev server: `FLASK_DEBUG=1 python3 app.py`
@@ -39,7 +40,8 @@ DailyKoanPWA/
 ├── requirements.txt    # Python dependencies
 ├── mockup.html         # Standalone design mockup (0.1.5 reference)
 ├── templates/
-│   └── index.html      # Koan page (Tailwind + Alpine; drawer w/ notifications switch, bell ON badge, toast)
+│   ├── index.html      # Koan page and settings drawer
+│   └── about.html      # About and read-only koan index
 ├── static/
 │   ├── manifest.json   # PWA manifest
 │   └── sw.js           # Service worker (push + offline)
@@ -58,7 +60,7 @@ DailyKoanPWA/
     └── adr/                                             # architecture decision records (why, not how)
 ```
 
-Run the tests: `venv/bin/python -m unittest discover -s tests` (47 tests).
+Run the tests: `venv/bin/python -m unittest discover -s tests` and `node --test tests/*.cjs`.
 
 ## Deployment
 

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add an About page and read-only koan index with the device's saved position.
+- Link the existing cat icon as the browser favicon on both pages.
+- Show iOS install instructions before checking browser push support.
+- Retry on the next timer run when no push was accepted; a partially successful run still deduplicates to avoid sending duplicates.
+
 - Add short-lived per-subscription push tracing and best-effort worker receipts without logging subscription secrets.
 
 - Hold now saves a bookmark on each device. Next advances it in order; Random and deep links leave it alone. The server no longer accepts shared progression changes.

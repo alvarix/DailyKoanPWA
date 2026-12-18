@@ -54,9 +54,9 @@ Hours are cumulative. "Bought" is what the spend produced, not what I intended.
 | 2026-11-27 | 007 review: 4 subagent reviewers, doc 007 written | 1.5 | 1.5 | 4.5 | Documented 5 concrete defects; ruled out timer and provider rejection as causes |
 | 2026-11-27 | Doc 007 intro + technical flow sections | 0.5 | 2.0 | 4.0 | Shared model of the 5 stages; identified "On" ≠ registered |
 | 2026-11-27 | Delivery tracing build (branch `fix/007-notification-delivery-tracing`) | 2.5 | 4.5 | 1.5 | Per-send correlated receipts: targeted → accepted → received → display_requested |
-| — | *not yet started* | | | | |
+| 2026-12-17 | N4 zero-acceptance retry guard and focused tests, local only | Not measured | Unknown | At most 1.5 | Prevents zero accepted sends from consuming the day; not yet verified live |
 
-**Remaining: 1.5 hours.**
+**Remaining: at most 1.5 hours; exact balance needs reconstruction.** Do not assume the prior 1.5-hour figure is still available.
 
 Spent items 2–4 in section 2 total 1.75h, which exceeds the remaining 1.5h.
 That is intentional, not an error: the 6h cap is now binding and the decision

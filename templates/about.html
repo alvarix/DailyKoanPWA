@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/static/icon-192.png">
+  <title>About · Daily Koan</title>
+  <style>
+    :root { color-scheme: light dark; --paper: #faf7f2; --ink: #241e19; }
+    @media (prefers-color-scheme: dark) {
+      :root { --paper: #1a1714; --ink: #ece7e0; }
+    }
+    :root[data-theme="light"] { color-scheme: light; --paper: #faf7f2; --ink: #241e19; }
+    :root[data-theme="dark"] { color-scheme: dark; --paper: #1a1714; --ink: #ece7e0; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 42rem; margin-inline: auto; padding: 2rem 1.5rem; }
+    h1, h2, h3 { line-height: 1.2; }
+    h2 { margin-top: 2rem; }
+    a { color: inherit; text-underline-offset: .2em; }
+    meter { display: block; width: min(100%, 20rem); }
+    [hidden] { display: none; }
+    li { padding-block: .25rem; }
+  </style>
+  <script>
+    try {
+      const theme = localStorage.getItem('dk-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch { /* Use system appearance when storage is unavailable. */ }
+  </script>
+</head>
+<body>
+  <main>
+    <a href="{{ url_for('index') }}">Back to Daily Koan</a>
+    <h1>About Daily Koan</h1>
+    <p>Daily Koan began as a small app that picked a koan at random. It grew into a reader you can install on your Home Screen, with daily reminders and a bookmark for staying with one case.</p>
+
+    <h2>How progression works</h2>
+    <p><strong>Hold</strong> saves your place on this device. Next Koan moves through the available cases in collection and case order. <strong>Daily</strong> picks one case based on the UTC date; it doesn’t advance your Hold bookmark.</p>
+
+    <h2>Koan index</h2>
+    <p>The app currently contains {{ total_koans }} koans, not the complete traditional collections. Case numbers refer to the source collections, so there are gaps in this selection. Opening a koan here won’t change your bookmark.</p>
+    <p id="saved-position">No saved position on this device.</p>
+    <meter id="position-meter" min="0" max="{{ total_koans }}" value="0" aria-labelledby="saved-position" hidden></meter>
+    {% for name, entries in groups %}
+      <h3>{{ name }}</h3>
+      <ul>
+        {% for index, koan in entries %}
+          <li>{% if name in ['Mumonkan', 'Blue Cliff Record', 'Book of Serenity'] and koan.order is defined %}Case {{ koan.order }} · {% endif %}<a href="{{ url_for('koan_by_index', index=index) }}" data-koan-index="{{ index }}">{{ koan.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </main>
+  <script>
+    /** Highlight a valid device-local bookmark without writing to storage. */
+    function showSavedPosition() {
+      let saved;
+      try { saved = localStorage.getItem('dk-index'); } catch { return; }
+      if (saved === null) return;
+      const meter = document.getElementById('position-meter');
+      const raw = Number(saved);
+      if (!Number.isSafeInteger(raw) || !meter.max) return;
+      // Match the reader's wraparound if the corpus has changed size.
+      const index = ((raw % meter.max) + meter.max) % meter.max;
+      const link = document.querySelector(`[data-koan-index="${index}"]`);
+      if (!link) return;
+      document.getElementById('saved-position').textContent = `Saved koan: ${index + 1} of ${meter.max} in this app · ${link.textContent}`;
+      link.insertAdjacentText('afterend', ' (saved)');
+      meter.value = index + 1;
+      meter.hidden = false;
+    }
+    showSavedPosition();
+  </script>
+</body>
+</html>

@@ -43,19 +43,78 @@ class AppTestCase(unittest.TestCase):
 
     def test_push_receipt_is_bound_to_attempt_and_survives_send_outcome(self):
         import delivery_trace
+
         token = delivery_trace.begin(42)
         url = "/api/push-receipt"
-        self.assertEqual(self.client.post(url, json={"token": "0" * 48, "stage": "received"}).status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                url, json={"token": "0" * 48, "stage": "received"}
+            ).status_code,
+            404,
+        )
         for _ in range(2):
-            self.assertEqual(self.client.post(url, json={"token": token, "stage": "display_requested"}).status_code, 204)
+            self.assertEqual(
+                self.client.post(
+                    url, json={"token": token, "stage": "display_requested"}
+                ).status_code,
+                204,
+            )
         delivery_trace.finish(token, True)
         from contextlib import closing
+
         with closing(koan_selector.connect(DB)) as db:
-            row = db.execute("SELECT outcome, received_at, display_requested_at, display_failed_at FROM push_trace WHERE id = ?", (delivery_trace.trace_id(token),)).fetchone()
+            row = db.execute(
+                "SELECT outcome, received_at, display_requested_at, display_failed_at FROM push_trace WHERE id = ?",
+                (delivery_trace.trace_id(token),),
+            ).fetchone()
         self.assertEqual(row[0], "accepted")
         self.assertIsNotNone(row[1])
         self.assertIsNotNone(row[2])
         self.assertIsNone(row[3])
+
+    def test_about_lists_real_deep_links_in_progression_order(self):
+        """The index uses the same ordering as the reader without changing state."""
+        from html.parser import HTMLParser
+
+        class IndexLinks(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.links = []
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                index = values.get("data-koan-index")
+                href = values.get("href")
+                if tag == "a" and index is not None and href is not None:
+                    self.links.append((int(index), href))
+
+        before = get_settings()
+        response = self.client.get("/about")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn('content="noindex"', page)
+        self.assertIn(f"contains {TOTAL} koans", page)
+        self.assertIn("Case 26", page)
+        self.assertIn("Case 22", page)
+        parser = IndexLinks()
+        parser.feed(page)
+        self.assertEqual(parser.links, [(i, f"/koan/{i}") for i in range(TOTAL)])
+        self.assertEqual(get_settings(), before)
+        for _, url in parser.links:
+            self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(get_settings(), before)
+
+    def test_pages_link_to_served_favicon(self):
+        """Both pages expose the committed icon to ordinary browser tabs."""
+        for url in ("/", "/about"):
+            with self.subTest(url=url):
+                page = self.client.get(url).get_data(as_text=True)
+                self.assertIn(
+                    'rel="icon" type="image/png" href="/static/icon-192.png"', page
+                )
+        with self.client.get("/static/icon-192.png") as icon:
+            self.assertEqual(icon.status_code, 200)
+            self.assertEqual(icon.mimetype, "image/png")
 
     def test_home_renders_daily_and_exposes_legacy_seed(self):
         from unittest.mock import patch
@@ -150,6 +209,14 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(body, {"index": 4, "koan": load_koans()[4], "total": TOTAL})
 
     # --- 0.1.7 template surface (bell toggle redesign) ---
+
+    def test_about_link_precedes_notification_settings(self):
+        """The About link is the first drawer item after its heading."""
+        page = self.client.get("/").get_data(as_text=True)
+        drawer = page[page.index('aria-label="Settings"') :]
+        self.assertLess(
+            drawer.index('href="/about"'), drawer.index(">Notifications</p>")
+        )
 
     def test_index_has_drawer_notification_switch(self):
         """Drawer carries a proper switch, first section (user request 2026-11-17)."""

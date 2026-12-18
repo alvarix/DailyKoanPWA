@@ -66,6 +66,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
   <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
 
   <style>
@@ -249,9 +250,9 @@
         </button>
       </div>
 
-      <!-- Notifications (0.1.7): a proper switch, first in the drawer — the
-           most consequential setting. The floating bell stays as a shortcut;
-           both share the same subscribed state and toggle path. -->
+      <a href="{{ url_for('about') }}" class="block mb-9 underline underline-offset-4">About &amp; koan index</a>
+
+      <!-- The floating bell and drawer switch share the same notification state. -->
       <p class="text-xs tracking-widest uppercase text-ink-600 dark:text-[#a89f96] mb-3">Notifications</p>
       <div class="flex items-center justify-between mb-2">
         <span class="text-sm text-ink-800 dark:text-[#cfc7be]" x-text="subscribed ? 'On' : 'Off'"></span>
@@ -586,14 +587,16 @@
           }
         },
 
+        /** Show install guidance before attempting to change push settings. */
         async toggleNotifications() {
-          if (!('serviceWorker' in navigator)) {
-            this.showToast('Push notifications are not supported in this browser.');
+          // An iOS tab may lack push support precisely because it isn't installed.
+          if (this.isIOS() && !this.isStandalone()) {
+            this.iosHelpVisible = true;
             return;
           }
 
-          if (this.isIOS() && !this.isStandalone()) {
-            this.iosHelpVisible = true;
+          if (!('serviceWorker' in navigator)) {
+            this.showToast('Push notifications are not supported in this browser.');
             return;
           }
 

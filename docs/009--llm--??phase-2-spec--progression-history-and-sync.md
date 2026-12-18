@@ -1,0 +1,44 @@
+# 009 — About, progression, history, sync, and notification carryover
+
+**Status: In progress — see the [status entry](009--llm--status--mobile-install-help.md).** This is a scope and estimate, not deployment authorization. The [Alvar checklist](009--llm--phase-2-usr-spec.md) records decisions and acceptance. [008](008--llm--timebox--notification-decision.md) still owns the notification timebox; carrying work here neither resets its hours nor records a decision to extend it.
+
+## Features and estimates
+
+Estimates are hands-on engineering hours, including focused tests. They exclude waiting for approval, writing or sourcing new koans, and scheduled iPhone observation windows. Difficulty reflects the risk of changing existing behavior, not just how much code is involved.
+
+| Task | Difficulty | Time | Scope and what makes it harder |
+| --- | --- | ---: | --- |
+| **1. About page and visual koan index** | Medium | **3–5 h** | Add an About link in the settings drawer. Include a short app history and Alvar’s approved public contact, describe Hold (ordered by collection and case) versus Daily (UTC date-based selection), and list the currently available cases grouped by source. Link each title and mark the saved position in the progression. Show position, not percentage read; the app cannot infer completion from a bookmark. Browsing the index must not advance the bookmark. Keep the index page `noindex` as requested in [005](005--llm--bugs-and-next-steps.md). |
+| **1.2. Groundwork for alternate progression paths** | Medium–high | **3–6 h** | Establish a stable way to describe a path and identify its cases without shipping a path picker or alternate curriculum. Existing bookmarks are numeric; preserving the reader’s place and keeping existing `/koan/<index>` links working drive the estimate. |
+| **2. Koan Back button and history viewer** | Medium | **3–6 h** | A previous-case button alone is low difficulty (roughly 0.5–1.5 h); the combined estimate includes persisted history and assumes Back means “previously viewed koan,” not “previous case in the curriculum” or browser Back. Provide a bounded local history list, starting from release, that survives reloads. Back/reopen should not create navigation loops or move Hold unless the user explicitly changes the saved position. Confirm whether Alvar wants different behavior. |
+| **3. Bell opens install help on mobile** | Low | **0.5–2 h** | `templates/index.html` already has an iOS non-standalone popup with Share → Add to Home Screen instructions. Verify the bell opens it before any permission prompt and that the installed app still follows its normal notification flow. The browser-capability check currently runs before the iOS help branch, so check whether it masks the popup. Optional Android-specific help: **+1–3 h**; don't give Android users Safari instructions. |
+Task 4 moved to the separate [bookmark sync proposal](010--llm--??spec--bookmark-sync.md).
+
+**Feature subtotal: 9.5–19 h** for the scope above, excluding Android help and notification carryover. Installing or verifying on iPhone also takes calendar time.
+
+### Design notes to confirm before implementation
+
+- **Paths:** Swapping the entire `koans.json` is quick for local experiments but conflates content, ordering, and public links. Prefer evaluating one corpus keyed by existing stable koan IDs, plus named paths that list those IDs in order. For the default path, preserve current ordering and leave Daily selection and push content unchanged. Validate missing/duplicate IDs and keep legacy index links stable; don't silently reinterpret a saved number after reordering. A list plus ID map takes O(n) to build and O(1) to look up a case.
+- **History:** History records where you browsed; the Hold bookmark records where you chose to stay. This distinction lets About links, Random, and Back work without moving the saved koan or changing notification text.
+- **Sync:** A public username alone cannot protect a writable bookmark: anyone who knows or guesses the name could move it. That would repeat the problem behind [ADR 0001](adr/0001-device-local-bookmark.md). A private pairing credential is minimal access control even though there is no conventional sign-in. Ask before replacing divergent bookmarks on first pairing; guard against an offline device overwriting a newer bookmark. Keep subscribe/unsubscribe per install. Sync the receiving device’s reading position when it next opens or comes online; do not promise that a closed device’s notification snapshot updates immediately. Approve an ADR before changing the current device-local model.
+
+## Leftover notification work
+
+Source: [007](007--llm--bug-no-notifications.md), [007.1](007.1--llm--delivery-tracing-deploy.md), [008](008--llm--timebox--notification-decision.md), and the [older health ideas in 005](005--llm--bugs-and-next-steps.md). Tracing was deployed and used; do not count rebuilding it as remaining work. The latest recorded evidence includes one visible scheduled notification after a Scheduled Summary setting change. That does not prove the cause of earlier misses or close the issue.
+
+| Remaining task | Difficulty | Time | Acceptance / constraint |
+| --- | --- | ---: | --- |
+| **N1. Scheduled-delivery verification** | Low effort, device-dependent | **0.5–1 h** plus **3 scheduled windows** for full 008 acceptance | Use the same installation. Verify live and active worker versions, and record actual visibility, held content, tap behavior, and trace stages. 008 requires two consecutive scheduled windows plus one after a routine worker update; use any existing evidence only where it meets those criteria. Manual tests don't count, and a receipt is not proof of visibility. Don't reinstall or toggle to diagnose. |
+| **N2. Launch-time subscription reconciliation** | Medium | **1–2 h** | Repair a missing server registration for an existing, permitted local subscription without prompting or re-subscribing. Test failed registration, offline launch, and that an intentional Off stays off. |
+| **N3. Honest bell status** | Medium | **0.5–1.5 h** | Verify permission, the local subscription, and server registration before showing On. Show unverified/needs attention rather than On after an HTTP error or offline check. Share logic with N2; estimates may overlap. |
+| **N4. Guard daily `mark_pushed`** | Low–medium | **0.5–1 h** | An attempt with zero provider acceptances must not consume the day. Test zero-success retry, mixed-results behavior, and same-day dedupe. Recipient-level retries after partial success are separate and must not resend to already accepted endpoints. |
+| **N5. Cosmetic notification title/source and fallback wording** | Low–medium | **0.5–1.5 h** | Deferred outside the reliability budget. Verify which lines the app or worker controls versus the OS-owned “From Daily Koan” line; don’t promise to remove platform text. Check Held, Daily, and missing snapshot. |
+| **N6. In-app “send me a test notification”** | Medium–high | **2–4 h** | Optional. A targeted operator command exists, but there is no self-service UI. Limit tests to the requesting installation with proof of control and rate limiting; do not broadcast or touch scheduled dedupe. Review whether existing trace classifications are enough before expanding provider logging. |
+
+These are fresh rough estimates, not approved spend. **008 last records 1.5 hands-on hours remaining**; N2–N4 can exceed that, even before optional work. Keep observing unchanged behavior where possible. Any refactor to render held notifications server-side belongs to 008’s decision gate, not this scope; 008 separately estimates **8–16 h** and only recommends considering it when receipt is established and display is the failure. It cannot fix delivery to the phone.
+
+## Verification and release risk
+
+Mode 2 covers page rendering, navigation, path validation, sync conflicts, and sender logic with `venv/bin/python -m unittest discover -s tests` and focused browser tests. Mode 1 covers install help on iPhone, browser-to-Home-Screen sync, and actual notification delivery on the deployed HTTPS app. This draft authorizes no code or deployment. Detailed implementation proposals still need review.
+
+**Confidence:** High that the About page and install-help correction can be isolated; medium for history and stable-ID continuity; lower for sync and notification behavior until tested on device. Risks ranked: **(1)** sync overwrites the wrong bookmark — disable sync, preserve local state, and back up SQLite before any migration; **(2)** paths reinterpret old links or bookmarks — keep the legacy mapping and default order; **(3)** bell or sender changes interrupt delivery — verify the deployed and active workers on the existing install, and retain the known-good revision for rollback.
