@@ -4,7 +4,7 @@
 
 - Restore missing server registrations on app launch without prompting or replacing the browser subscription. Repeated registrations preserve the existing subscription ID and creation time.
 - Show notifications as On only after the server confirms registration, or Unverified when setup cannot be confirmed.
-- Add an About page and read-only koan index with the device's saved position, contact details, and a link to the changelog.
+- Open About and its read-only koan index in a popover from Settings, without leaving the current reading. `/about` remains available as a standalone page.
 - Link the reader’s alfApp credit to Alvar Sirlin’s website.
 - Link the existing cat icon as the browser favicon on both pages.
 - Show iOS install instructions before checking browser push support.

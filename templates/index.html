@@ -57,6 +57,13 @@
     html.dark { background-color: #1a1714; }
     body { -webkit-tap-highlight-color: transparent; }
     .koan-body { text-wrap: pretty; }
+    #about-dialog { margin: auto; width: min(42rem, 92vw); max-height: 85vh; overflow: auto; background: #faf7f2; color: #241e19; border-radius: 1rem; padding: 1.5rem; }
+    #about-dialog::backdrop { background: rgb(28 24 20 / 65%); }
+    .dark #about-dialog { background: #211d19; color: #ece7e0; }
+    #about-dialog h1 { font-size: 1.5rem; font-weight: 600; }
+    #about-dialog :is(h2, h3) { margin-top: 1.5rem; font-weight: 600; }
+    #about-dialog p, #about-dialog li { margin-top: .5rem; }
+    #about-dialog a { text-decoration: underline; text-underline-offset: .2em; }
     [x-cloak] { display: none !important; }
   </style>
 </head>
@@ -255,7 +262,7 @@
         </button>
       </div>
 
-      <a href="{{ url_for('about') }}" class="block mb-9 underline underline-offset-4">About &amp; koan index</a>
+      <a href="{{ url_for('about') }}" id="about-trigger" aria-haspopup="dialog" aria-controls="about-dialog" class="block mb-9 underline underline-offset-4">About &amp; koan index</a>
 
       <!-- The floating bell and drawer switch share the same notification state. -->
       <p class="text-xs tracking-widest uppercase text-ink-600 dark:text-[#a89f96] mb-3">Notifications</p>
@@ -334,6 +341,22 @@
       </p>
     </div>
   </section>
+
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <form method="dialog" class="sticky top-0 text-right">
+      <button autofocus class="rounded-full px-4 py-2 bg-paper-100 dark:bg-[#38312d]">Close</button>
+    </form>
+    {% include '_about_content.html' %}
+  </dialog>
+  <script>
+    // Keep the link as a direct-page fallback if the browser lacks dialog support.
+    document.getElementById('about-trigger').addEventListener('click', event => {
+      const panel = document.getElementById('about-dialog');
+      if (!panel.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      panel.showModal();
+      event.preventDefault();
+    });
+  </script>
 
   <!-- iOS help modal -->
   <div x-show="iosHelpVisible" x-transition

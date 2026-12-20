@@ -1,22 +1,22 @@
 # 009 — Alvar’s test checklist
 
-**Test `feat/009-reader-improvements` first, in the root checkout:** `/Users/alvarsirlin/Sites/apps/DailyKoanPWA`. Run `pwd`, `git branch --show-current`, and `git status --short` there. The latest bell and About edits are in the working tree, not all in commit `7918db2`; start the local Flask server from this directory and use the URL it prints. A fresh checkout of `7918db2` is not the full candidate.
+**Test `feat/009-reader-improvements` first, in the root checkout:** `/Users/alvarsirlin/Sites/apps/DailyKoanPWA`. Run `pwd`, `git branch --show-current`, and `git status --short` there. The bell checkpoint is `86f994a`; `main` (`7d69a02`, including the numbered collections) was merged here as `484afab`. Start the server from this directory to include the newer About popover in the working tree.
 
 **Not the current target:** `.tmp/numbered-koan-contents` is the other agent’s `feat/numbered-koan-contents` worktree; `.tmp/main-ops` is the `main` worktree. Do not switch either worktree, stop its server, or merge its work as part of this test. Production is not running this candidate. No reinstall, cleared site data, or forced push failure is needed.
 
 ## Gate 1 — Local feature acceptance (`feat/009-reader-improvements`)
 
 - [ ] **Reader and drawer.** Open the reader in a browser tab. The cat favicon should appear, `an alfApp` should open `https://alvarsirlin.com`, and **About & koan index** should be the first item below the Settings heading.
-- [ ] **About links.** Open About. **Alvar Sirlin** should open his website; **alvar@alvarsirlin.com** should open a correctly addressed email draft (no need to send); **Changelog** should open `CHANGELOG.md` on GitHub’s `main` branch. Unmerged local entries won’t appear there yet.
-- [ ] **Index and bookmark.** In Hold mode, note your saved title and open About. The saved marker should match that title. “Case 26” refers to the source collection; “1 of 14,” for example, is a position in this branch’s reading list. Open a different title from the index, then return to `/`: your original held koan should resume.
+- [ ] **About popover.** With a koan open, click Settings → About. Look for a panel titled **About Daily Koan** over the reader. Close it with Close or Escape: the URL and reading should not change. Reopen it to check the links. **Alvar Sirlin** should open his website; **alvar@alvarsirlin.com** should open a correctly addressed email draft (no need to send); **Changelog** should open `CHANGELOG.md` on GitHub’s `main` branch. Unmerged local entries won’t appear there yet.
+- [ ] **Index and bookmark.** In Hold mode, note your saved title and open About. The saved marker should match that title. “Case 26” refers to the source collection; “1 of 155,” for example, is a position in this branch’s reading list. Open a different title from the index, then return to `/`: your original held koan should resume.
 - [ ] **Desktop bell.** Use a separate desktop test profile with push support on localhost or HTTPS. Enable notifications once, allow permission, and reload: Settings should settle on **On** without prompting again. Turn them off and reload: **Off** should persist. Do not toggle the iPhone subscription for this test.
 
 ## Gate 2 — Approve the exact change for `main`
 
 - [ ] **Checkpoint the feature.** After Gate 1 passes, review the diff and approve committing the outstanding 009 changes on `feat/009-reader-improvements`. Exclude SQLite files (including `-wal`/`-shm`), keys and `.tmp/`. Record the resulting feature commit SHA. A local pass authorizes neither a merge nor a deploy.
-- [ ] **Integrate on a fresh branch, not in either agent’s worktree.** `main` and the feature have diverged: both histories include tracing and icon changes under different commit IDs, and `main` has newer ops work. After approval to fetch, start a clean integration worktree/branch from current `origin/main`. Bring over only the reviewed 009 commits (`7918db2` and the approved follow-up commit(s)); inspect conflicts rather than taking either side wholesale. Leave the navigator branch out. If the 009 changes need anything else, stop and review the dependency.
+- [x] **Integrate local main into the reader branch.** Numbered contents, stable bookmark slots and the ops changes are included in merge `484afab`. Do not merge the navigator branch again.
 - [ ] **Accept the merge candidate.** Against current `main`, review the final diff for 009-only changes and intact ops behavior. In the integration checkout, run `venv/bin/python -m unittest discover -s tests` (use the project virtualenv if it is outside that checkout) and `node --test tests/*.cjs`, then repeat Gate 1 from its server. Record the tested SHA. If `main` changes or conflicts are resolved afterward, retest the resulting candidate.
-- [ ] **Merge only after explicit approval.** With approval to push, open a PR **from the tested integration branch into `main`**. Review and approve that PR before merging; record the resulting `main` SHA. Handle `feat/numbered-koan-contents` in a separate PR and retest saved-bookmark continuity when *that* change is integrated.
+- [ ] **Merge only after explicit approval.** With approval to push, open a PR **from `feat/009-reader-improvements` into `main`**. Review and approve that PR before merging; record the resulting `main` SHA. Retest saved-bookmark continuity on the combined candidate.
 
 ## Gate 3 — Deploy approved `main`, then accept on the existing iPhone install
 

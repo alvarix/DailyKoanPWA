@@ -23,6 +23,7 @@ GROUP_RANK = {
     "Book of Serenity": 2,
 }
 
+
 def load_koans():
     """Load koans.json and return it in progression order.
 
@@ -258,4 +259,6 @@ def select_push(settings, now=None):
     if now is None:
         now = datetime.now(timezone.utc)
     local_date, _ = delivery_window(settings, now)
-    return is_delivery_time(settings, now) and settings.get("last_push_date") != local_date
+    return (
+        is_delivery_time(settings, now) and settings.get("last_push_date") != local_date
+    )

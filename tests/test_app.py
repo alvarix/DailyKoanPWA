@@ -135,7 +135,9 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Case 22", page)
         parser = IndexLinks()
         parser.feed(page)
-        self.assertEqual(parser.links, [(k['slot'], f"/koan/{k['slot']}") for k in load_koans()])
+        self.assertEqual(
+            parser.links, [(k["slot"], f"/koan/{k['slot']}") for k in load_koans()]
+        )
         self.assertEqual(get_settings(), before)
         for _, url in parser.links:
             self.assertEqual(self.client.get(url).status_code, 200)
@@ -152,6 +154,16 @@ class AppTestCase(unittest.TestCase):
             'href="https://github.com/alvarix/DailyKoanPWA/blob/main/CHANGELOG.md"',
             about,
         )
+
+    def test_about_dialog_contains_index_on_reader_deep_link(self):
+        """The dialog is available on the current reading, without a second request."""
+        page = self.client.get("/koan/id/mumonkan-26").get_data(as_text=True)
+        dialog = page.split('<dialog id="about-dialog"', 1)[1].split("</dialog>", 1)[0]
+        self.assertIn('aria-controls="about-dialog"', page)
+        self.assertIn('<form method="dialog"', dialog)
+        self.assertIn('id="about-title">About Daily Koan', dialog)
+        self.assertIn(f"contains {TOTAL} koans", dialog)
+        self.assertIn("mailto:alvar@alvarsirlin.com", dialog)
 
     def test_pages_link_to_served_favicon(self):
         """Both pages expose the committed icon to ordinary browser tabs."""
@@ -225,17 +237,29 @@ class AppTestCase(unittest.TestCase):
             response = self.client.get("/koan/id/mumonkan-26")
             self.assertEqual(response.status_code, 200)
             page = html.unescape(response.get_data(as_text=True))
-            self.assertIn(target["title"], page)
-            self.assertNotIn(new_case["title"], page)
+            reading = page.split("<main ", 1)[1].split("</main>", 1)[0]
+            self.assertIn(target["title"], reading)
+            self.assertNotIn(new_case["title"], reading)
             self.assertEqual(self.client.get("/koan/id/no-such-case").status_code, 404)
         self.assertEqual(get_settings()["current_index"], "2")
 
     def test_pre_expansion_slots_keep_the_same_cases(self):
         """The old reader and API URLs, including Hold resumes, keep their targets."""
         expected = (
-            "mumonkan-26", "mumonkan-29", "mumonkan-35", "mumonkan-36",
-            "mumonkan-42", "mumonkan-43", "mumonkan-45", "bcr-22", "bcr-27",
-            "bcr-36", "bcr-40", "chaochou-snow", "linji-1", "trad-leaking-roof",
+            "mumonkan-26",
+            "mumonkan-29",
+            "mumonkan-35",
+            "mumonkan-36",
+            "mumonkan-42",
+            "mumonkan-43",
+            "mumonkan-45",
+            "bcr-22",
+            "bcr-27",
+            "bcr-36",
+            "bcr-40",
+            "chaochou-snow",
+            "linji-1",
+            "trad-leaking-roof",
         )
         for slot, koan_id in enumerate(expected):
             with self.subTest(slot=slot):
@@ -246,7 +270,9 @@ class AppTestCase(unittest.TestCase):
 
     def test_next_link_follows_canonical_order_and_cites_apparatus(self):
         """Case 25 links to old slot 0; sourced notes have visible credits."""
-        page = html.unescape(self.client.get("/koan/id/mumonkan-25").get_data(as_text=True))
+        page = html.unescape(
+            self.client.get("/koan/id/mumonkan-25").get_data(as_text=True)
+        )
         self.assertIn('href="/koan/0" @click="nextKoan($event)"', page)
         self.assertIn("English paraphrase · Chinese source", page)
         self.assertIn("Taishō 48, no. 2005", page)

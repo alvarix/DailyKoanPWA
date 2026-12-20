@@ -3,8 +3,8 @@ const { readFileSync } = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const template = readFileSync(new URL('../templates/about.html', `file://${__filename}`), 'utf8');
-const script = template.match(/function showSavedPosition\(\) \{[\s\S]*?\n    showSavedPosition\(\);/)[0];
+const template = readFileSync(new URL('../templates/_about_content.html', `file://${__filename}`), 'utf8');
+const script = template.match(/function showSavedPosition\(\) \{[\s\S]*?\n\s*showSavedPosition\(\);/)[0];
 
 /** Exercise the page's real bookmark display with a small DOM fixture. */
 function displayBookmark(saved, blocked = false) {

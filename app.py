@@ -51,7 +51,10 @@ ensure_settings()
 PUSH_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 # Only these books are presented as numbered collections in Contents.
-CONTENTS_COLLECTIONS = {"Mumonkan": "mumonkan", "Blue Cliff Record": "blue-cliff-record"}
+CONTENTS_COLLECTIONS = {
+    "Mumonkan": "mumonkan",
+    "Blue Cliff Record": "blue-cliff-record",
+}
 
 
 # ----------- Helpers -----------
@@ -101,6 +104,8 @@ def _render_koan(koans, idx, *, is_home=False, held_missing=False):
         collection_anchor=CONTENTS_COLLECTIONS.get(koans[idx].get("group")),
         koan_index=idx,
         reading_slots=reading_slots,
+        groups=_about_groups(koans),
+        total_koans=len(koans),
         next_slot=reading_slots[(idx + 1) % len(koans)],
         is_home=is_home,
         held_seed=seed,
@@ -119,17 +124,23 @@ def index():
     return _render_koan(koans, daily_index(len(koans)), is_home=True)
 
 
-@app.route("/about")
-def about():
-    """Render the ordered koan index without changing reading state."""
-    koans = load_koans()
-    groups = [
+def _about_groups(koans):
+    """Group ordered cases while retaining each case's position in the reader."""
+    return [
         (name, list(entries))
         for name, entries in groupby(
             enumerate(koans), key=lambda entry: entry[1].get("group") or "Other sources"
         )
     ]
-    return render_template("about.html", groups=groups, total_koans=len(koans))
+
+
+@app.route("/about")
+def about():
+    """Serve the same About content for direct links and non-dialog browsers."""
+    koans = load_koans()
+    return render_template(
+        "about.html", groups=_about_groups(koans), total_koans=len(koans)
+    )
 
 
 @app.route("/contents")
