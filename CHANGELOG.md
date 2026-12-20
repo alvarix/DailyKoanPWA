@@ -9,6 +9,9 @@
 - Link the existing cat icon as the browser favicon on both pages.
 - Show iOS install instructions before checking browser push support.
 - Retry on the next timer run when no push was accepted; a partially successful run still deduplicates to avoid sending duplicates.
+- Add Contents beside Next: browse by canonical case number, or open standalone readings. Stable case links leave the held bookmark alone.
+- Expand the library to 155 readings: all 48 *Mumonkan* cases, all 100 *Blue Cliff Record* cases, and seven standalones. Preserve the original 14 numeric links and existing Hold bookmarks.
+- Add sourced commentary summaries, verse paraphrases, and case-level citations to all 148 numbered cases. Distinguish collection dates from encounter dates and label unverified standalone metadata. See the [editorial notes](docs/013--llm--status--commentary-and-verses.md).
 
 - Add short-lived per-subscription push tracing and best-effort worker receipts without logging subscription secrets.
 
@@ -19,7 +22,9 @@
 ### Ops (droplet: unattended upgrades + Brevo reports)
 - `system/auto-updates/sendmail-brevo-adapter`: a sendmail-compatible adapter that reads unattended-upgrades mail from stdin and posts it via the Brevo v3/smtp/email API.
 - `system/auto-updates/apt-daily-upgrade.service.d/10-dailykoan-brevo-mail.conf`: binds the adapter over `/usr/sbin/sendmail` only inside `apt-daily-upgrade.service`, loads the Brevo API key/sender/recipient as root-only systemd credentials, and suspends `needrestart` for the unit.
-- `system/auto-updates/apt.conf.d/55dailykoan-unattended-upgrades.template`: configures unattended-upgrades `Mail`, `Sender`, `MailReport "always"`, and a conditional automatic reboot at `03:00` UTC when required. The [deployment recap](docs/006.2--llm--droplet-auto-updates-recap.md) records the verified reboot and Brevo tests. The [stable-update reminder spec](docs/006.3--llm--spec--stable-update-reminders.md) is proposed only; unattended origins are unchanged.
+- `system/auto-updates/apt.conf.d/55dailykoan-unattended-upgrades.template`: configures unattended-upgrades `Mail`, `Sender`, `MailReport "always"`, and a conditional automatic reboot at `03:00` UTC when required. The [deployment recap](docs/006.2--llm--droplet-auto-updates-recap.md) records the verified reboot and Brevo tests. Unattended origins are unchanged.
+- Add a [monthly stable-update reminder](docs/006.4--llm--spec--monthly-stable-update-reminders.md) that emails available versions and package descriptions without installing updates.
+- Make [both update emails](docs/006.5--llm--status--update-email-format.md) easier to scan on mobile: stacked package details in the monthly digest, and clearer status and package lists in security reports while preserving Ubuntu's warnings and logs.
 
 ## [0.2.0] — Push title = koan title (002.2 follow-up)
 

@@ -12,6 +12,7 @@ function displayBookmark(saved, blocked = false) {
   const position = { textContent: 'No saved position on this device.' };
   const links = Array.from({ length: 3 }, (_, index) => ({
     textContent: `Koan ${index}`,
+    dataset: { position: index + 1 },
     suffix: '',
     insertAdjacentText(_where, text) { this.suffix += text; },
   }));
@@ -19,7 +20,8 @@ function displayBookmark(saved, blocked = false) {
     getElementById(id) { return id === 'position-meter' ? meter : position; },
     querySelector(selector) {
       const match = selector.match(/data-koan-index="(\d+)"/);
-      return match ? links[Number(match[1])] || null : null;
+      const slots = [42, 8, 15];
+      return match ? links[slots.indexOf(Number(match[1]))] || null : null;
     },
   };
   const localStorage = {
@@ -31,16 +33,16 @@ function displayBookmark(saved, blocked = false) {
 }
 
 test('saved bookmark highlights the correct link and progress', () => {
-  const { meter, position, links } = displayBookmark('1');
+  const { meter, position, links } = displayBookmark('8');
   assert.equal(position.textContent, 'Saved koan: 2 of 3 in this app · Koan 1');
   assert.equal(meter.value, 2);
   assert.equal(meter.hidden, false);
   assert.equal(links[1].suffix, ' (saved)');
 });
 
-test('bookmark wraps consistently with the reader', () => {
-  assert.equal(displayBookmark('4').links[1].suffix, ' (saved)');
-  assert.equal(displayBookmark('-1').links[2].suffix, ' (saved)');
+test('missing stable slot never highlights a different koan', () => {
+  assert.equal(displayBookmark('4').meter.hidden, true);
+  assert.equal(displayBookmark('-1').meter.hidden, true);
 });
 
 test('missing, invalid or inaccessible bookmark is not falsely highlighted', () => {

@@ -1,0 +1,14 @@
+[Unit]
+Description=Email pending Ubuntu stable updates without installing them
+After=apt-daily.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/dailykoan-auto-updates/stable_update_reminder.py
+LoadCredential=brevo_api_key:/root/.credentials/brevo_api_key.txt
+LoadCredential=brevo_sender:/root/.credentials/brevo_sender.txt
+LoadCredential=brevo_recipient:/root/.credentials/brevo_recipient.txt
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

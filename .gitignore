@@ -6,6 +6,8 @@ __pycache__/
 # Secrets and state — never commit
 *.pem
 subscriptions.db
+subscriptions.db-shm
+subscriptions.db-wal
 
 # Tooling caches
 .hypa/

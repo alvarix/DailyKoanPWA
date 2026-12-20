@@ -20,9 +20,10 @@ Open <http://127.0.0.1:5000>. Press `Ctrl+C` to stop. First time here? Follow [G
 
 - **Held or Daily koan**: Hold keeps your reading position on this device. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
 - **Delivery as data**: the push arrives once a day at your chosen local time (`push_time` + `push_timezone` in the drawer, DST-correct); the systemd timer ticks hourly and the settings gate decides which tick sends
-- **Ordered progression**: koans walk the classic texts (Mumonkan → Blue Cliff Record → others) case by case; Random browses without moving the bookmark
+- **Ordered progression**: Next steps through the current reading order (Mumonkan → Blue Cliff Record → others); Random browses without moving the bookmark.
 - **About and index**: view the app's history, progression, and saved position from the settings drawer
 - **Push Notifications**: iOS Home Screen apps (16.4+) and compatible desktop browsers. The bell shows On after the server confirms registration; Unverified means the app could not confirm setup. On does not guarantee that the next alert will be displayed.
+- **Contents**: browse all 48 *Mumonkan* cases, all 100 *Blue Cliff Record* cases, and seven standalone readings. Opening a case from Contents doesn’t move your held bookmark. Each numbered case includes source-linked English paraphrases of its verse and selected commentary. These are not complete translations of the editions’ apparatus. See the [editorial notes](docs/013--llm--status--commentary-and-verses.md).
 - **Full Koan Page**: Title, source, dual commentary, and verse — collapsed by default, calm to open
 - **Night Mode**: follows your system appearance by default; System/Light/Dark per device in the drawer
 - **Offline-First**: Add to Home Screen; works offline via service worker
@@ -50,12 +51,14 @@ DailyKoanPWA/
 ├── init_db.py           # Create subscriptions.db + settings defaults
 ├── init_vapid.py       # Generate VAPID keys for Web Push
 ├── init_icons.py       # Generate placeholder PWA icons
-├── koans.json          # Source data (14 koans, group/order/id metadata)
+├── koans.json          # 155 readings; group/order for reading, id/slot for links
 ├── requirements.txt    # Python dependencies
 ├── mockup.html         # Standalone design mockup (0.1.5 reference)
 ├── templates/
 │   ├── index.html      # Koan page and settings drawer
-│   └── about.html      # About and read-only koan index
+│   ├── about.html      # About and read-only koan index
+│   ├── contents.html   # Numbered case lists and standalone koans
+│   └── _theme.html     # Shared theme bootstrap
 ├── static/
 │   ├── manifest.json   # PWA manifest
 │   └── sw.js           # Service worker (push + offline)
@@ -83,6 +86,8 @@ Three runbooks, in execution order:
 1. [docs/001.2--llm--STANDALONE_DROPLET_DEPLOYMENT.md](docs/001.2--llm--STANDALONE_DROPLET_DEPLOYMENT.md) — deploy on a fresh, isolated DigitalOcean droplet (recommended path; a mistake cannot touch the Forge droplet or its client sites). Execution checklist: docs/001.3--usr--standalone-droplet-checklist.md
 2. [docs/001.11--llm--MIGRATE_TO_FORGE.md](docs/001.11--llm--MIGRATE_TO_FORGE.md) — later, once stable: switch the standalone droplet to the Forge-managed droplet, configured the same way as wmw. Execution checklist: docs/001.12--usr--migrate-to-forge-checklist.md
 3. [docs/001.1--llm--FORGE_DEPLOYMENT.md](docs/001.1--llm--FORGE_DEPLOYMENT.md) — the 2026-10-24 nginx postmortem; its Section B safety rules are mandatory reading before any Forge nginx edit
+
+For droplet maintenance, see [automatic security updates](docs/006.2--llm--droplet-auto-updates-recap.md) and [update email formats and verification](docs/006.5--llm--status--update-email-format.md).
 
 ## Requirements
 

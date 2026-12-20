@@ -24,6 +24,7 @@ import email.policy
 import email.utils
 import json
 import os
+import re
 import ssl
 import sys
 import syslog
@@ -32,6 +33,19 @@ import urllib.request
 from typing import Optional
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+APT_SUBJECT = re.compile(
+    r"(?P<held>\[package on hold\]\s*)?(?P<reboot>\[reboot required\]\s*)?"
+    r"unattended-upgrades result for (?P<host>[^\r\n]+): (?P<result>SUCCESS|FAILURE)"
+)
+APT_INSTALL_LOG = re.compile(r"^Package installation log:\r?$", re.MULTILINE)
+APT_RUN_LOG = re.compile(r"^Unattended-upgrades log:\r?$", re.MULTILINE)
+APT_PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?")
+APT_PACKAGE_SECTIONS = {
+    "Packages that were upgraded:",
+    "Packages that attempted to upgrade:",
+    "Packages that were auto-removed:",
+    "Packages that were kept from being auto-removed:",
+}
 
 
 def log(level: int, message: str) -> None:
@@ -114,6 +128,44 @@ def extract_message_text(msg: email.message.Message) -> str:
     return ""
 
 
+def format_package_sections(summary: str) -> str:
+    """Expand known flat package lists without rewriting warnings or held groups."""
+    sections = re.split(r"(\r?\n\r?\n)", summary)
+    for index in range(0, len(sections), 2):
+        heading, _, items = sections[index].partition("\n")
+        heading = heading.rstrip("\r")
+        packages = items.split()
+        if (heading in APT_PACKAGE_SECTIONS and packages
+                and all(APT_PACKAGE.fullmatch(package) for package in packages)):
+            sections[index] = f"{heading[:-1]} ({len(packages)}):\n" + "\n".join(
+                f"  - {package}" for package in packages
+            )
+    return "".join(sections)
+
+
+def format_apt_report(subject: str, body: str) -> tuple[str, str]:
+    """Make Ubuntu's recognized security report scannable; retain its log tail."""
+    match = APT_SUBJECT.fullmatch(subject)
+    if not match or not body.startswith("Unattended upgrade result: "):
+        return subject, body
+    run_log = APT_RUN_LOG.search(body)
+    if not run_log:
+        return subject, body
+    install_log = APT_INSTALL_LOG.search(body, 0, run_log.start())
+    log_start = (install_log or run_log).start()
+
+    result = "Success" if match["result"] == "SUCCESS" else "Failure"
+    host = match["host"]
+    title = f"Daily Koan · Security updates: {result}"
+    if match["reboot"]:
+        title += " · Reboot required"
+    if match["held"]:
+        title += " · Packages held"
+    header = f"Security update report: {result}\nHost: {host}"
+    summary = format_package_sections(body[:log_start])
+    return title, header + "\n\n" + summary + body[log_start:]
+
+
 def build_payload(msg: email.message.Message) -> dict:
     """Build a Brevo v3/smtp/email payload from a parsed email.Message."""
     api_key = load_credential("brevo_api_key")
@@ -134,8 +186,7 @@ def build_payload(msg: email.message.Message) -> dict:
             log(syslog.LOG_ERR, "No recipient address available")
             sys.exit(1)
 
-    body_text = extract_message_text(msg)
-    subject = decode_header_value(raw_subject)
+    subject, body_text = format_apt_report(decode_header_value(raw_subject), extract_message_text(msg))
 
     payload = {
         "sender": {"email": verified_sender},

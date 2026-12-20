@@ -50,6 +50,9 @@ ensure_settings()
 # Time-of-day accepted by POST /api/settings (HH:MM, 24h).
 PUSH_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
+# Only these books are presented as numbered collections in Contents.
+CONTENTS_COLLECTIONS = {"Mumonkan": "mumonkan", "Blue Cliff Record": "blue-cliff-record"}
+
 
 # ----------- Helpers -----------
 
@@ -76,22 +79,34 @@ def same_origin():
 
 
 def _render_koan(koans, idx, *, is_home=False, held_missing=False):
-    """Render a koan with delivery preferences and the read-only legacy seed."""
+    """Render a reading-order position; bookmarks and URLs use stable slots.
+
+    Args:
+        koans: the corpus in reading order.
+        idx: the transient position of the displayed case in that list.
+        is_home: whether the page may resume a local bookmark.
+        held_missing: whether an unavailable bookmark triggered this fallback.
+    """
     settings = get_settings()
+    reading_slots = [koan["slot"] for koan in koans]
     try:
-        seed = int(settings.get("current_index", 0)) % len(koans)
+        seed = int(settings.get("current_index", 0))
     except (TypeError, ValueError):
         seed = 0
+    if seed not in reading_slots:
+        seed = reading_slots[0]
     return render_template(
         "index.html",
         koan=koans[idx],
+        collection_anchor=CONTENTS_COLLECTIONS.get(koans[idx].get("group")),
         koan_index=idx,
-        total_koans=len(koans),
+        reading_slots=reading_slots,
+        next_slot=reading_slots[(idx + 1) % len(koans)],
         is_home=is_home,
         held_seed=seed,
         held_missing=held_missing,
         vapid_public_key=VAPID_PUBLIC_KEY,
-        notification_texts=[koan["koan_text"] for koan in koans],
+        notification_texts={koan["slot"]: koan["koan_text"] for koan in koans},
         push_time=settings.get("push_time", "08:00"),
         push_timezone=settings.get("push_timezone", "America/New_York"),
     )
@@ -117,12 +132,46 @@ def about():
     return render_template("about.html", groups=groups, total_koans=len(koans))
 
 
+@app.route("/contents")
+def contents():
+    """List published cases in source order without reading bookmark state."""
+    collections = {name: [] for name in CONTENTS_COLLECTIONS}
+    standalone = []
+    for koan in load_koans():
+        collections.get(koan.get("group"), standalone).append(koan)
+    return render_template(
+        "contents.html",
+        collections=collections,
+        anchors=CONTENTS_COLLECTIONS,
+        standalone=standalone,
+    )
+
+
+@app.route("/koan/id/<koan_id>")
+def koan_by_id(koan_id):
+    """Render the case with this stable ID, independent of corpus position.
+
+    Args:
+        koan_id: the published ID from the corpus, not the source case number.
+    """
+    koans = load_koans()
+    for index, koan in enumerate(koans):
+        if koan["id"] == koan_id:
+            return _render_koan(koans, index)
+    return jsonify({"error": "Koan not found"}), 404
+
+
 @app.route("/koan/<int:index>")
 def koan_by_index(index):
-    """Render a deep link without changing any bookmark."""
+    """Render a numeric link by its permanent slot, not by reading position.
+
+    Args:
+        index: the assigned slot used by existing links and Hold bookmarks.
+    """
     koans = load_koans()
-    if 0 <= index < len(koans):
-        return _render_koan(koans, index)
+    for position, koan in enumerate(koans):
+        if koan["slot"] == index:
+            return _render_koan(koans, position)
     if request.args.get("resume") == "1":
         return _render_koan(
             koans, daily_index(len(koans)), is_home=True, held_missing=True
@@ -134,16 +183,21 @@ def koan_by_index(index):
 def api_today():
     """Return today's deterministic UTC-date koan."""
     koans = load_koans()
-    idx = daily_index(len(koans))
-    return jsonify(koan=koans[idx], index=idx, total=len(koans))
+    koan = koans[daily_index(len(koans))]
+    return jsonify(koan=koan, index=koan["slot"], total=len(koans))
 
 
 @app.route("/api/koan/<int:index>")
 def api_koan(index):
-    """API: return a specific koan as JSON."""
+    """Return the koan assigned to the requested permanent slot.
+
+    Args:
+        index: the slot exposed by the numeric reader and Daily API.
+    """
     koans = load_koans()
-    if 0 <= index < len(koans):
-        return jsonify({"koan": koans[index], "index": index, "total": len(koans)})
+    for koan in koans:
+        if koan["slot"] == index:
+            return jsonify(koan=koan, index=index, total=len(koans))
     return jsonify({"error": "Koan not found"}), 404
 
 

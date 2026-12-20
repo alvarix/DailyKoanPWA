@@ -135,7 +135,7 @@ class AppTestCase(unittest.TestCase):
         self.assertIn("Case 22", page)
         parser = IndexLinks()
         parser.feed(page)
-        self.assertEqual(parser.links, [(i, f"/koan/{i}") for i in range(TOTAL)])
+        self.assertEqual(parser.links, [(k['slot'], f"/koan/{k['slot']}") for k in load_koans()])
         self.assertEqual(get_settings(), before)
         for _, url in parser.links:
             self.assertEqual(self.client.get(url).status_code, 200)
@@ -175,16 +175,96 @@ class AppTestCase(unittest.TestCase):
         for retired in ("/api/next", "/api/mode", "In order", ">Random</button>"):
             self.assertNotIn(retired, page)
         with self.client.get("/sw.js") as worker:
-            self.assertIn("daily-koan-v5", worker.get_data(as_text=True))
+            self.assertIn("daily-koan-v6", worker.get_data(as_text=True))
 
     def test_deep_link_does_not_change_seed_and_missing_returns_404(self):
         response = self.client.get("/koan/4")
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            load_koans()[4]["title"], html.unescape(response.get_data(as_text=True))
+            "Kegon's Broken Mirror", html.unescape(response.get_data(as_text=True))
         )
         self.assertEqual(get_settings()["current_index"], "2")
         self.assertEqual(self.client.get(f"/koan/{TOTAL}").status_code, 404)
+
+    def test_numbered_contents_links_to_cases_in_source_order(self):
+        """The index keeps original case numbers even when the corpus has gaps."""
+        response = self.client.get("/koan/id/mumonkan-26")
+        self.assertEqual(response.status_code, 200)
+        reader = response.get_data(as_text=True)
+        self.assertIn('href="/contents#mumonkan"', reader)
+        self.assertIn(">Mumonkan 26</span>", reader)
+
+        response = self.client.get("/contents")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for collection in ("Mumonkan", "Blue Cliff Record", "Standalone koans"):
+            self.assertIn(f">{collection}</h2>", page)
+        case_26 = page.index('href="/koan/id/mumonkan-26"')
+        case_29 = page.index('href="/koan/id/mumonkan-29"')
+        blue_cliff = page.index('<section id="blue-cliff-record"')
+        standalone = page.index('<section id="standalone"')
+        self.assertLess(case_26, case_29)
+        self.assertLess(case_29, blue_cliff)
+        self.assertLess(blue_cliff, standalone)
+        self.assertIn("Case 26", page[case_26:case_29])
+        self.assertIn('href="/koan/id/bcr-case-22"', page[blue_cliff:standalone])
+        self.assertIn('href="/koan/id/bcr-22"', page[standalone:])
+        self.assertNotIn('class="case-number"', page[standalone:])
+        self.assertEqual(get_settings()["current_index"], "2")
+
+    def test_stable_case_link_survives_an_insertion(self):
+        """Adding an earlier case changes position but not the ID link's target."""
+        from unittest.mock import patch
+
+        koans = load_koans()
+        target = next(koan for koan in koans if koan["id"] == "mumonkan-26")
+        new_case = dict(
+            target, id="mumonkan-0-test", order=0, slot=TOTAL, title="Earlier fixture"
+        )
+        with patch.object(app_module, "load_koans", return_value=[new_case, *koans]):
+            response = self.client.get("/koan/id/mumonkan-26")
+            self.assertEqual(response.status_code, 200)
+            page = html.unescape(response.get_data(as_text=True))
+            self.assertIn(target["title"], page)
+            self.assertNotIn(new_case["title"], page)
+            self.assertEqual(self.client.get("/koan/id/no-such-case").status_code, 404)
+        self.assertEqual(get_settings()["current_index"], "2")
+
+    def test_pre_expansion_slots_keep_the_same_cases(self):
+        """The old reader and API URLs, including Hold resumes, keep their targets."""
+        expected = (
+            "mumonkan-26", "mumonkan-29", "mumonkan-35", "mumonkan-36",
+            "mumonkan-42", "mumonkan-43", "mumonkan-45", "bcr-22", "bcr-27",
+            "bcr-36", "bcr-40", "chaochou-snow", "linji-1", "trad-leaking-roof",
+        )
+        for slot, koan_id in enumerate(expected):
+            with self.subTest(slot=slot):
+                koan = self.client.get(f"/api/koan/{slot}").get_json()["koan"]
+                self.assertEqual(koan["id"], koan_id)
+                page = self.client.get(f"/koan/{slot}?resume=1").get_data(as_text=True)
+                self.assertIn(koan["title"], html.unescape(page))
+
+    def test_next_link_follows_canonical_order_and_cites_apparatus(self):
+        """Case 25 links to old slot 0; sourced notes have visible credits."""
+        page = html.unescape(self.client.get("/koan/id/mumonkan-25").get_data(as_text=True))
+        self.assertIn('href="/koan/0" @click="nextKoan($event)"', page)
+        self.assertIn("English paraphrase · Chinese source", page)
+        self.assertIn("Taishō 48, no. 2005", page)
+        self.assertIn("Commentary by Wumen Huikai · Condensed paraphrase", page)
+        self.assertIn("Verse by Wumen Huikai · English paraphrase", page)
+        self.assertIn("Case date: unknown.", page)
+        self.assertEqual(load_koans()[0]["id"], "mumonkan-1")
+
+    def test_blue_cliff_apparatus_and_unknown_legacy_attribution(self):
+        """Verse and commentary have different authors; unknown is explicit."""
+        page = html.unescape(self.client.get("/koan/id/bcr-1").get_data(as_text=True))
+        self.assertIn("Commentary by Yuanwu Keqin · Condensed paraphrase", page)
+        self.assertIn("Verse by Xuedou Chongxian · English paraphrase", page)
+        self.assertIn("Taishō 48, no. 2003, 140a17", page)
+        self.assertIn("Setting: not established.", page)
+        legacy = self.client.get("/koan/id/mumonkan-36").get_data(as_text=True)
+        self.assertNotIn("Wumen Huikai", legacy)
+        self.assertNotIn("Ancient Era", legacy)
 
     def test_missing_held_navigation_renders_today_as_html(self):
         from unittest.mock import patch
@@ -255,7 +335,9 @@ class AppTestCase(unittest.TestCase):
 
         with patch.object(app_module, "daily_index", return_value=4):
             body = self.client.get("/api/today").get_json()
-        self.assertEqual(body, {"index": 4, "koan": load_koans()[4], "total": TOTAL})
+        koan = load_koans()[4]
+        self.assertEqual(body, {"index": koan["slot"], "koan": koan, "total": TOTAL})
+        self.assertEqual(self.client.get(f"/api/koan/{body['index']}").get_json(), body)
 
     # --- 0.1.7 template surface (bell toggle redesign) ---
 
