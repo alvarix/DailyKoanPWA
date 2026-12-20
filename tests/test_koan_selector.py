@@ -30,12 +30,18 @@ class TestMigration(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.db = str(Path(tmp.name) / "test.db")
 
-    def test_fresh_defaults(self):
-        ensure_settings(self.db, total_koans=14, today="2026-11-16")
+    def test_fresh_defaults_seed_todays_case_slot(self):
+        """A fresh bookmark opens today's case, not the slot at its position."""
+        today = "2026-11-16"
+        koans = load_koans()
+        position = daily_index(len(koans), today)
+        slot = koans[position]["slot"]
+        self.assertNotEqual(position, slot)
+        ensure_settings(self.db, today=today)
         self.assertEqual(
             get_settings(self.db),
             {
-                "current_index": str(daily_index(14, "2026-11-16")),
+                "current_index": str(slot),
                 "push_time": "08:00",
                 "push_timezone": "America/New_York",
                 "last_push_date": "",
@@ -68,7 +74,7 @@ class TestMigration(unittest.TestCase):
                 )
                 conn.execute("PRAGMA user_version = 2")
             for _ in range(2):
-                ensure_settings(self.db, total_koans=14)
+                ensure_settings(self.db)
                 self.assertEqual(get_settings(self.db), expected)
             self.assertEqual(
                 conn.execute("PRAGMA user_version").fetchone()[0], SETTINGS_VERSION
@@ -81,14 +87,14 @@ class TestMigration(unittest.TestCase):
             conn.close()
 
     def test_seed_cannot_be_changed_with_delivery_settings(self):
-        ensure_settings(self.db, total_koans=14)
+        ensure_settings(self.db)
         before = get_settings(self.db)
         with self.assertRaises(ValueError):
             set_values(self.db, push_time="05:00", current_index=13)
         self.assertEqual(get_settings(self.db), before)
 
     def test_mark_pushed_changes_only_date(self):
-        ensure_settings(self.db, total_koans=14)
+        ensure_settings(self.db)
         expected = {**get_settings(self.db), "last_push_date": "2026-11-24"}
         mark_pushed(self.db, date="2026-11-24")
         self.assertEqual(get_settings(self.db), expected)
@@ -158,7 +164,7 @@ class TestLoadKoans(unittest.TestCase):
 
     def test_order_follows_group_then_case(self):
         koans = load_koans()
-        self.assertEqual(len(koans), 14)
+        self.assertEqual(len(koans), 155)
         groups = [k["group"] for k in koans]
         self.assertEqual(
             groups,
@@ -168,10 +174,37 @@ class TestLoadKoans(unittest.TestCase):
             self.assertIn("id", k, "every koan carries a stable id")
             self.assertIn("order", k, "every koan carries a case order")
 
-    def test_ids_unique(self):
+    def test_case_apparatus_and_locations(self):
+        """Every numbered reading has attributable notes and a distinct source location."""
+        fields = ("commentary", "verse", "source_credit", "source_line_url")
+        for group, edition, author, poet in (
+            ("Mumonkan", 2005, "Wumen Huikai", "Wumen Huikai"),
+            ("Blue Cliff Record", 2003, "Yuanwu Keqin", "Xuedou Chongxian"),
+        ):
+            cases = [k for k in load_koans() if k["group"] == group]
+            self.assertEqual(len({k["source_citation"] for k in cases}), len(cases))
+            for case in cases:
+                with self.subTest(case=case["id"]):
+                    self.assertTrue(all(case[field].strip() for field in fields))
+                    self.assertEqual(case["commentary_author"], author)
+                    self.assertEqual(case["verse_author"], poet)
+                    self.assertRegex(case["source_citation"], rf"^Taishō 48, no\. {edition}, \d+[abc]\d{{2}}$")
+                    self.assertRegex(case["source_line_url"], rf"/T48n{edition}\.xml#L\d+$")
+                    self.assertGreater(len(case["verse"].splitlines()), 1)
+        # Xuedou returns to Longya in a second verse; Zhaozhou has three.
+        bcr = {k["order"]: k for k in load_koans() if k["group"] == "Blue Cliff Record"}
+        self.assertEqual(len(bcr[20]["verse"].split("\n\n")), 2)
+        self.assertEqual(len(bcr[96]["verse"].split("\n\n")), 3)
+
+    def test_collections_are_complete_and_slots_are_unique(self):
+        """Every canonical number occurs once; no missing or duplicate slots."""
         koans = load_koans()
-        ids = [k["id"] for k in koans]
-        self.assertEqual(len(ids), len(set(ids)))
+        for name, count in (("Mumonkan", 48), ("Blue Cliff Record", 100)):
+            orders = [k["order"] for k in koans if k["group"] == name]
+            self.assertEqual(orders, list(range(1, count + 1)))
+        self.assertEqual(len({k["id"] for k in koans}), len(koans))
+        self.assertEqual(sorted(k["slot"] for k in koans), list(range(len(koans))))
+        self.assertTrue(all(k["title"].strip() and k["koan_text"].strip() for k in koans))
 
 
 if __name__ == "__main__":

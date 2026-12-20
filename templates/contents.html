@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <title>Contents · Daily Koan</title>
+  {% include '_theme.html' %}
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f6;
+      --ink: #1c1917;
+      --muted: #655b52;
+      --line: #ded6cc;
+      --hover: #f1ece6;
+    }
+    :root.dark {
+      color-scheme: dark;
+      --paper: #1a1714;
+      --ink: #ece7e0;
+      --muted: #b6a99d;
+      --line: #493f36;
+      --hover: #2c2724;
+    }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 38rem; margin-inline: auto; padding: 1.5rem 1.25rem 4rem; }
+    a { color: inherit; text-underline-offset: .2em; }
+    header > a, nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    h1, h2 { line-height: 1.2; letter-spacing: -.015em; }
+    h1 { margin: 1.25rem 0 .5rem; font-size: 2rem; }
+    h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+    p { color: var(--muted); margin: 0 0 .75rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+    section { margin-top: 2rem; scroll-margin-top: 1rem; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { border-top: 1px solid var(--line); }
+    li:last-child { border-bottom: 1px solid var(--line); }
+    li a { display: block; padding: .625rem .5rem; }
+    li a:hover, li a:focus-visible { background: var(--hover); }
+    .case-number { color: var(--muted); margin-inline-end: .5rem; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="{{ url_for('index') }}">Return to the current koan</a>
+      <h1>Contents</h1>
+      <p>Browse the cases currently in the library. Opening a case won’t move your bookmark.</p>
+    </header>
+    <nav aria-label="Jump to a collection">
+      {% for name, cases in collections.items() if cases %}
+      <a href="#{{ anchors[name] }}">{{ name }}</a>
+      {% endfor %}
+      {% if standalone %}<a href="#standalone">Standalone koans</a>{% endif %}
+    </nav>
+
+    {% for name, cases in collections.items() if cases %}
+    <section id="{{ anchors[name] }}" aria-labelledby="{{ anchors[name] }}-title" tabindex="-1">
+      <h2 id="{{ anchors[name] }}-title">{{ name }}</h2>
+      <ul role="list">
+        {% for koan in cases %}
+        <li><a href="{{ url_for('koan_by_id', koan_id=koan.id) }}"><span class="case-number">Case {{ koan.order }}</span>{{ koan.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+
+    {% if standalone %}
+    <section id="standalone" aria-labelledby="standalone-title" tabindex="-1">
+      <h2 id="standalone-title">Standalone koans</h2>
+      <ul role="list">
+        {% for koan in standalone %}
+        <li><a href="{{ url_for('koan_by_id', koan_id=koan.id) }}">{{ koan.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

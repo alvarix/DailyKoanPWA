@@ -6,7 +6,8 @@ A minimal, Zen-inspired progressive web app that shows koan text in a daily noti
 
 - **Held or Daily koan**: Hold keeps your reading position on this device. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
 - **Delivery as data**: the push arrives once a day at your chosen local time (`push_time` + `push_timezone` in the drawer, DST-correct); the systemd timer ticks hourly and the settings gate decides which tick sends
-- **Ordered progression**: koans walk the classic texts (Mumonkan → Blue Cliff Record → others) case by case; a Random mode jumps instead
+- **Ordered progression**: Next steps through the current reading order (Mumonkan → Blue Cliff Record → others).
+- **Contents**: browse all 48 *Mumonkan* cases, all 100 *Blue Cliff Record* cases, and seven standalone readings. Opening a case from Contents doesn’t move your held bookmark. Each numbered case includes source-linked English paraphrases of its verse and selected commentary. These are not complete translations of the editions’ apparatus. See the [editorial notes](docs/013--llm--status--commentary-and-verses.md).
 - **Push Notifications**: iOS Safari 16.4+ and modern browsers via Web Push API; the alert carries the koan body itself
 - **Full Koan Page**: Title, source, dual commentary, and verse — collapsed by default, calm to open
 - **Night Mode**: follows your system appearance by default; System/Light/Dark per device in the drawer
@@ -35,11 +36,13 @@ DailyKoanPWA/
 ├── init_db.py           # Create subscriptions.db + settings defaults
 ├── init_vapid.py       # Generate VAPID keys for Web Push
 ├── init_icons.py       # Generate placeholder PWA icons
-├── koans.json          # Source data (14 koans, group/order/id metadata)
+├── koans.json          # 155 readings; group/order for reading, id/slot for links
 ├── requirements.txt    # Python dependencies
 ├── mockup.html         # Standalone design mockup (0.1.5 reference)
 ├── templates/
-│   └── index.html      # Koan page (Tailwind + Alpine; drawer w/ notifications switch, bell ON badge, toast)
+│   ├── index.html      # Koan page (Tailwind + Alpine)
+│   ├── contents.html   # Numbered case lists and standalone koans
+│   └── _theme.html     # Shared theme bootstrap
 ├── static/
 │   ├── manifest.json   # PWA manifest
 │   └── sw.js           # Service worker (push + offline)
@@ -58,7 +61,7 @@ DailyKoanPWA/
     └── adr/                                             # architecture decision records (why, not how)
 ```
 
-Run the tests: `venv/bin/python -m unittest discover -s tests` (47 tests).
+Run the tests: `venv/bin/python -m unittest discover -s tests`.
 
 ## Deployment
 
