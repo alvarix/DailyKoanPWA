@@ -3,7 +3,8 @@
  * Handles push notifications and basic caching.
  */
 
-const CACHE_NAME = 'daily-koan-v5';
+// Refresh the offline HTML so its ordered slots match the expanded corpus.
+const CACHE_NAME = 'daily-koan-v6';
 const urlsToCache = [
   '/',
   '/static/manifest.json'

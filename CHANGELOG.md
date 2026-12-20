@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add Contents beside Next: browse by canonical case number, or open standalone readings. Stable case links leave the held bookmark alone.
+- Expand the library to 155 readings: all 48 *Mumonkan* cases, all 100 *Blue Cliff Record* cases, and seven standalones. Preserve the original 14 numeric links and existing Hold bookmarks.
+- Add sourced commentary summaries, verse paraphrases, and case-level citations to all 148 numbered cases. Distinguish collection dates from encounter dates and label unverified standalone metadata. See the [editorial notes](docs/013--llm--status--commentary-and-verses.md).
+
 - Add short-lived per-subscription push tracing and best-effort worker receipts without logging subscription secrets.
 
 - Hold now saves a bookmark on each device. Next advances it in order; Random and deep links leave it alone. The server no longer accepts shared progression changes.

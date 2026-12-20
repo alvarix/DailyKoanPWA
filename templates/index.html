@@ -8,24 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Daily Koan</title>
 
-  <script>
-    // Theme bootstrap: runs before first paint so the saved/system theme
-    // never flashes the wrong way (002). Preference lives in localStorage
-    // ('dk-theme': 'light' | 'dark' | absent = follow system).
-    (function () {
-      var dark = false;
-      try {
-        var pref = localStorage.getItem('dk-theme');
-        dark = pref === 'dark' ||
-          (!pref && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      } catch (e) { /* localStorage unavailable: stay light */ }
-      if (dark) {
-        document.documentElement.classList.add('dark');
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', '#1a1714');
-      }
-    })();
-  </script>
+  {% include '_theme.html' %}
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -135,30 +118,47 @@
       {{ koan.koan_text }}
     </blockquote>
 
-    <!-- Meta -->
-    <div class="flex items-center gap-2 text-[13px] text-ink-600 dark:text-[#a89f96] mb-14">
-      <span>{{ koan.source_author }}</span>
-      <span class="text-paper-200 dark:text-[#38312d]">·</span>
-      <span>{{ koan.place_of_koan }}</span>
-      <span class="text-paper-200 dark:text-[#38312d]">·</span>
-      <span>{{ koan.date_of_koan }}</span>
+    <!-- Source and editorial metadata; early records may include case setting. -->
+    <div class="flex flex-wrap items-center gap-2 text-[13px] text-ink-600 dark:text-[#a89f96] mb-14">
+      {% if koan.source_credit %}<span>{{ koan.source_credit }}</span>{% endif %}
+      {% if koan.source_url %}
+      <p class="basis-full">
+        <a href="{{ koan.source_url }}" class="underline underline-offset-4">English paraphrase · Chinese source</a>
+        {% if koan.case_title_original %} · <span lang="zh-Hant">{{ koan.case_title_original }}</span>{% endif %}
+      </p>
+      {% endif %}
+      {% if koan.source_line_url %}
+      <a href="{{ koan.source_line_url }}" class="underline underline-offset-4">{{ koan.source_citation }}</a>
+      {% endif %}
+      {% if koan.collection_date %}
+      <p class="basis-full">
+        Collection compiled: {{ koan.collection_date }}.
+        Case date: {{ koan.date_of_koan or 'unknown' }}.
+        Setting: {{ koan.place_of_koan or 'not established' }}.
+      </p>
+      {% else %}
+      <p class="basis-full">Standalone reading from the earlier library. {% if not koan.source_citation %}Source not verified. {% endif %}Notes and verse credits are unverified. Date and setting are unknown.</p>
+      {% endif %}
     </div>
 
     <!-- Commentaries (all collapsed by default, 002 tweak 3) -->
+    {% if koan.commentary or koan.commentary_2 %}
     <div class="space-y-6 mb-6">
+      {% if koan.commentary %}
       <details class="group">
         <summary class="cursor-pointer list-none">
           <div class="flex items-center gap-2 mb-3 text-[13px] tracking-wide uppercase text-ink-600 dark:text-[#a89f96] select-none">
             <span class="inline-block w-[14px] transition-transform group-open:rotate-90 duration-200">
               <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </span>
-            <span>Commentary by {{ koan.commentary_author }}</span>
+            <span>Commentary by {{ koan.commentary_author }}{% if koan.commentary_format %} · {{ koan.commentary_format }}{% endif %}</span>
           </div>
         </summary>
         <p class="text-base leading-prose text-ink-800 dark:text-[#cfc7be] font-serif mb-6">
           {{ koan.commentary }}
         </p>
       </details>
+      {% endif %}
 
       {% if koan.commentary_2 %}
       <details class="group">
@@ -176,6 +176,7 @@
       </details>
       {% endif %}
     </div>
+    {% endif %}
 
     <!-- Verse (collapsed, same pattern as commentary, 002 tweak 3) -->
     {% if koan.verse %}
@@ -185,7 +186,7 @@
           <span class="inline-block w-[14px] transition-transform group-open:rotate-90 duration-200">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
-          <span>Verse by {{ koan.verse_author }}</span>
+          <span>Verse by {{ koan.verse_author }}{% if koan.verse_format %} · {{ koan.verse_format }}{% endif %}</span>
         </div>
       </summary>
       <p class="text-[17px] leading-prose text-ink-800 dark:text-[#cfc7be] font-serif whitespace-pre-line">{{ koan.verse }}</p>
@@ -193,8 +194,8 @@
     {% endif %}
 
     <!-- Koan controls -->
-    <div class="mt-14 flex items-center justify-center gap-3">
-      <a href="/koan/{{ (koan_index + 1) % total_koans }}" @click="nextKoan($event)"
+    <div class="mt-14 flex flex-wrap items-center justify-center gap-3">
+      <a href="{{ url_for('koan_by_index', index=next_slot) }}" @click="nextKoan($event)"
          class="flex items-center gap-2.5 px-5 py-2.5 text-sm font-medium text-ink-600 dark:text-[#a89f96] bg-paper-100 dark:bg-[#241f1c] hover:bg-paper-200 dark:hover:bg-[#2c2724] border border-paper-200 dark:border-[#38312d] rounded-full transition-colors">
         Next Koan
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -210,6 +211,10 @@
           <path d="m18 14 4 4-4 4"/>
         </svg>
       </button>
+      <a href="{{ url_for('contents', _anchor=collection_anchor or 'standalone') }}"
+         class="px-5 py-2.5 text-sm font-medium text-ink-600 dark:text-[#a89f96] underline underline-offset-4 hover:text-ink-800 dark:hover:text-[#cfc7be]">
+        Contents
+      </a>
     </div>
 
     {% if not is_home %}
@@ -362,6 +367,7 @@
         toastTimer: null,
         vapidPublicKey: '{{ vapid_public_key }}',
         mode: 'daily',
+        readingSlots: {{ reading_slots | tojson }},
         settings: {
           push_timezone: '{{ push_timezone }}',
         },
@@ -470,12 +476,11 @@
 
         // --- Koan navigation ---
 
-        /** Read the bookmark, wrapping safely if the corpus size changed. */
+        /** Read the bookmark's permanent slot, independent of reading order. */
         heldIndex() {
           const raw = localStorage.getItem('dk-index');
-          const index = raw === null ? {{ held_seed }} : Number(raw);
-          const total = {{ total_koans }};
-          return Number.isSafeInteger(index) ? ((index % total) + total) % total : {{ held_seed }};
+          const slot = raw === null ? {{ held_seed }} : Number(raw);
+          return this.readingSlots.includes(slot) ? slot : {{ held_seed }};
         },
 
         /** Resume only from home; direct links never seed or move the bookmark. */
@@ -513,7 +518,8 @@
           try {
             if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey ||
                 event.altKey || localStorage.getItem('dk-mode') !== 'held') return;
-            const next = (this.heldIndex() + 1) % {{ total_koans }};
+            const position = this.readingSlots.indexOf(this.heldIndex());
+            const next = this.readingSlots[(position + 1) % this.readingSlots.length];
             localStorage.setItem('dk-index', next);
             event.preventDefault();
             await this.saveNotificationSnapshot('held');
@@ -535,11 +541,11 @@
 
         /** Browse another koan without moving the bookmark. */
         randomKoan() {
-          const total = {{ total_koans }};
+          const total = this.readingSlots.length;
           const current = {{ koan_index }};
           if (total > 1) {
             const offset = 1 + Math.floor(Math.random() * (total - 1));
-            window.location.assign('/koan/' + ((current + offset) % total));
+            window.location.assign('/koan/' + this.readingSlots[(current + offset) % total]);
           }
         },
 

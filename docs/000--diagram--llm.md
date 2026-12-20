@@ -12,7 +12,8 @@ Purpose: one glance at the load-bearing files. Everything else is support and st
 flowchart TD
     subgraph phone["Phone / browser"]
         direction TB
-        Page["templates/index.html<br/>drawer · theme · buttons"]
+        Page["templates/index.html<br/>reader · drawer · buttons"]
+        Contents["templates/contents.html<br/>numbered case index"]
         SW["static/sw.js<br/>push handler · offline cache"]
     end
 
@@ -21,14 +22,16 @@ flowchart TD
         APP["app.py<br/>Flask routes"]
         SEL["koan_selector.py<br/>selection + settings — ONE definition,<br/>both processes import it"]
         DB[("subscriptions.db<br/>settings + subscriptions")]
-        DATA["koans.json<br/>14 koans · group / order / id"]
+        DATA["koans.json<br/>155 readings · group / order / id / slot"]
     end
 
     TIMER["dailykoan-push.timer<br/>hourly tick"]
     SEND["push_sender.py"]
     RELAY["Web Push endpoints<br/>Apple · Google"]
 
-    Page -->|"GET / · /koan/N"| APP
+    Page -->|"GET / · /koan/N · /contents"| APP
+    APP -->|"render /contents"| Contents
+    Contents -->|"GET /koan/id/…"| APP
     Page -->|"POST /api/next · mode · settings<br/>subscribe · unsubscribe"| APP
     APP --> SEL
     SEL --> DATA

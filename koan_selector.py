@@ -27,9 +27,9 @@ def load_koans():
     """Load koans.json and return it in progression order.
 
     Sort key is (text rank, `order` within the text, title). The FILE order is
-    deliberately NOT load-bearing — after a reorder or reformat, selection still
-    follows the explicit `group`/`order` metadata (002 peer review: "the
-    application logic must not depend on the file order").
+    deliberately NOT load-bearing — selection follows explicit `group`/`order`
+    metadata. The permanent `slot` used in bookmarks and numeric links is
+    independent of both file order and this reading order.
 
     Raises:
         RuntimeError: koans.json is missing or corrupt (fail loudly, never
@@ -65,16 +65,15 @@ def connect(db_path=None):
     return conn
 
 
-def ensure_settings(db_path=None, total_koans=None, today=None):
+def ensure_settings(db_path=None, today=None):
     """Create/upgrade the settings table. Idempotent and transactional.
 
     Safe to run from any process (app startup, every push run). Defaults are
-    explicit — no undefined state. `current_index` seeds from today's
-    deterministic daily index so a brand-new install starts somewhere sane.
+    explicit — no undefined state. `current_index` seeds from the slot of
+    today's deterministic daily case. An existing seed remains unchanged.
 
     Args:
         db_path: optional override (tests).
-        total_koans: total koan count used for the seed; loaded if omitted.
         today: optional UTC date override for the seed (tests).
     """
     conn = connect(db_path)
@@ -91,9 +90,8 @@ def ensure_settings(db_path=None, total_koans=None, today=None):
         )
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         if version < SETTINGS_VERSION:
-            if total_koans is None:
-                total_koans = len(load_koans())
-            seed = str(daily_index(total_koans, today))
+            koans = load_koans()
+            seed = str(koans[daily_index(len(koans), today)]["slot"])
             defaults = [
                 ("current_index", seed),
                 ("push_time", "08:00"),
