@@ -2,13 +2,27 @@
 
 A minimal, Zen-inspired progressive web app that shows koan text in a daily notification on your iOS Home Screen. No accounts, no tracking, just a single moment of clarity.
 
+## Run locally
+
+From the project root, run:
+
+```sh
+venv/bin/python app.py
+```
+
+```
+PORT=5001 venv/bin/python app.py
+```
+
+Open <http://127.0.0.1:5000>. Press `Ctrl+C` to stop. First time here? Follow [Getting Started](#getting-started) first.
+
 ## Features
 
 - **Held or Daily koan**: Hold keeps your reading position on this device. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
 - **Delivery as data**: the push arrives once a day at your chosen local time (`push_time` + `push_timezone` in the drawer, DST-correct); the systemd timer ticks hourly and the settings gate decides which tick sends
 - **Ordered progression**: koans walk the classic texts (Mumonkan → Blue Cliff Record → others) case by case; Random browses without moving the bookmark
 - **About and index**: view the app's history, progression, and saved position from the settings drawer
-- **Push Notifications**: iOS Safari 16.4+ and modern browsers via Web Push API; the alert carries the koan body itself
+- **Push Notifications**: iOS Home Screen apps (16.4+) and compatible desktop browsers. The bell shows On after the server confirms registration; Unverified means the app could not confirm setup. On does not guarantee that the next alert will be displayed.
 - **Full Koan Page**: Title, source, dual commentary, and verse — collapsed by default, calm to open
 - **Night Mode**: follows your system appearance by default; System/Light/Dark per device in the drawer
 - **Offline-First**: Add to Home Screen; works offline via service worker

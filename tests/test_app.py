@@ -41,6 +41,43 @@ class AppTestCase(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_repeat_subscription_preserves_identity_and_updates_keys(self):
+        """Re-registering an endpoint must not orphan its delivery traces."""
+        from contextlib import closing
+
+        endpoint = "https://push.example.test/stable-endpoint"
+        with closing(koan_selector.connect(DB)) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                endpoint TEXT NOT NULL UNIQUE,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )""")
+        payload = {"endpoint": endpoint, "keys": {"p256dh": "first", "auth": "first"}}
+        self.assertEqual(
+            self.client.post("/api/subscribe", json=payload).status_code, 201
+        )
+        with closing(koan_selector.connect(DB)) as db:
+            before = db.execute(
+                "SELECT id, created_at FROM subscriptions WHERE endpoint = ?",
+                (endpoint,),
+            ).fetchone()
+        payload["keys"] = {"p256dh": "updated", "auth": "updated"}
+        self.assertEqual(
+            self.client.post("/api/subscribe", json=payload).status_code, 201
+        )
+        with closing(koan_selector.connect(DB)) as db:
+            rows = db.execute(
+                "SELECT id, created_at, p256dh, auth FROM subscriptions WHERE endpoint = ?",
+                (endpoint,),
+            ).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(
+            (rows[0]["id"], rows[0]["created_at"]), (before["id"], before["created_at"])
+        )
+        self.assertEqual((rows[0]["p256dh"], rows[0]["auth"]), ("updated", "updated"))
+
     def test_push_receipt_is_bound_to_attempt_and_survives_send_outcome(self):
         import delivery_trace
 
@@ -103,6 +140,18 @@ class AppTestCase(unittest.TestCase):
         for _, url in parser.links:
             self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(get_settings(), before)
+
+    def test_reader_and_about_link_to_author_and_changelog(self):
+        """Readers can reach the author's site, email, and project history."""
+        reader = self.client.get("/").get_data(as_text=True)
+        about = self.client.get("/about").get_data(as_text=True)
+        self.assertIn('href="https://alvarsirlin.com"', reader)
+        self.assertIn('href="https://alvarsirlin.com">Alvar Sirlin</a>', about)
+        self.assertIn('href="mailto:alvar@alvarsirlin.com"', about)
+        self.assertIn(
+            'href="https://github.com/alvarix/DailyKoanPWA/blob/main/CHANGELOG.md"',
+            about,
+        )
 
     def test_pages_link_to_served_favicon(self):
         """Both pages expose the committed icon to ordinary browser tabs."""

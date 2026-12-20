@@ -55,8 +55,9 @@ Hours are cumulative. "Bought" is what the spend produced, not what I intended.
 | 2026-11-27 | Doc 007 intro + technical flow sections | 0.5 | 2.0 | 4.0 | Shared model of the 5 stages; identified "On" ≠ registered |
 | 2026-11-27 | Delivery tracing build (branch `fix/007-notification-delivery-tracing`) | 2.5 | 4.5 | 1.5 | Per-send correlated receipts: targeted → accepted → received → display_requested |
 | 2026-12-17 | N4 zero-acceptance retry guard and focused tests, local only | Not measured | Unknown | At most 1.5 | Prevents zero accepted sends from consuming the day; not yet verified live |
+| 2026-12-18 | N2 prerequisite: preserve subscription identity on repeat registration, local only | Not measured | Unknown | Unknown | Tested in-place update; launch-time reconciliation remains unimplemented |
 
-**Remaining: at most 1.5 hours; exact balance needs reconstruction.** Do not assume the prior 1.5-hour figure is still available.
+**Remaining: unknown, at most 1.5 hours.** The unmeasured work may have exhausted the budget; reconstruct it or agree on an extension before additional reliability work.
 
 Spent items 2–4 in section 2 total 1.75h, which exceeds the remaining 1.5h.
 That is intentional, not an error: the 6h cap is now binding and the decision

@@ -78,8 +78,7 @@
   </style>
 </head>
 <body class="bg-paper-50 dark:bg-[#1a1714] text-ink-950 dark:text-[#ece7e0] font-sans min-h-screen antialiased"
-      x-data="koanApp()"
-      x-init="init()">
+      x-data="koanApp()">
 
   <!-- Floating controls: settings + notifications -->
   <div class="fixed top-5 right-5 z-40 flex items-center gap-2">
@@ -94,7 +93,8 @@
     <button @click="toggleNotifications()"
             class="flex items-center justify-center w-10 h-10 rounded-full bg-paper-100 dark:bg-[#241f1c] hover:bg-paper-200 dark:hover:bg-[#2c2724] text-ink-800 dark:text-[#cfc7be] transition-colors shadow-sm border border-paper-200 dark:border-[#38312d]"
             :class="{ 'text-gold-500 dark:text-[#dca44a] border-gold-400/40': subscribed }"
-            :aria-label="subscribed ? 'Notifications on — tap to turn off' : 'Notifications off — tap to turn on'">
+            :disabled="notificationBusy"
+            :aria-label="subscribed ? 'Notifications on — tap to turn off' : notificationStatus === 'Unverified' ? 'Notifications unverified — tap to retry' : 'Set up notifications'">
       <svg x-show="!subscribed" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
         <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -116,7 +116,7 @@
     <!-- Header: 18px site name, 16px attribution right-justified -->
     <header class="mb-12 flex items-baseline justify-between">
       <h1 class="text-[18px] font-semibold tracking-tight text-ink-950 dark:text-[#ece7e0]">Daily Koan</h1>
-      <h2 class="text-base font-normal text-ink-600 dark:text-[#a89f96]">an alfApp</h2>
+      <a href="https://alvarsirlin.com" class="text-base font-normal text-ink-600 dark:text-[#a89f96] underline underline-offset-4">an alfApp</a>
     </header>
 
     <!-- Date / context -->
@@ -255,8 +255,9 @@
       <!-- The floating bell and drawer switch share the same notification state. -->
       <p class="text-xs tracking-widest uppercase text-ink-600 dark:text-[#a89f96] mb-3">Notifications</p>
       <div class="flex items-center justify-between mb-2">
-        <span class="text-sm text-ink-800 dark:text-[#cfc7be]" x-text="subscribed ? 'On' : 'Off'"></span>
+        <span class="text-sm text-ink-800 dark:text-[#cfc7be]" aria-live="polite" x-text="notificationBusy ? 'Checking…' : notificationStatus"></span>
         <button @click="toggleNotifications()" role="switch"
+                :disabled="notificationBusy"
                 :aria-checked="subscribed ? 'true' : 'false'"
                 aria-label="Daily koan push notifications"
                 class="w-11 h-6 rounded-full border border-paper-200 dark:border-[#38312d] transition-colors"
@@ -265,6 +266,10 @@
                 :class="subscribed ? 'translate-x-[21px]' : 'translate-x-0'"></span>
         </button>
       </div>
+      <p x-show="notificationStatus === 'Unverified'" class="text-sm mb-2">
+        Couldn’t check notification setup. Reconnect and tap the bell to retry.
+        <button x-show="hasLocalPush" @click="toggleNotifications(true)" :disabled="notificationBusy" class="underline">Turn off</button>
+      </p>
       <p class="text-xs text-ink-600 dark:text-[#a89f96] leading-relaxed mb-9">
         A koan arrives as a push notification each morning. The bell in the corner does the same thing.
       </p>
@@ -353,7 +358,10 @@
   <script>
     function koanApp() {
       return {
-        subscribed: false,
+        notificationStatus: 'Off',
+        notificationBusy: false,
+        hasLocalPush: false,
+        get subscribed() { return this.notificationStatus === 'On'; },
         iosHelpVisible: false,
         settingsOpen: false,
         pushSaved: false,
@@ -361,7 +369,7 @@
         toast: false,
         toastMessage: '',
         toastTimer: null,
-        vapidPublicKey: '{{ vapid_public_key }}',
+        vapidPublicKey: {{ vapid_public_key | tojson }},
         mode: 'daily',
         settings: {
           push_timezone: '{{ push_timezone }}',
@@ -380,6 +388,7 @@
           }
           if (await this.resumeHeld()) return;
           this.checkSubscription();
+          window.addEventListener('online', () => this.checkSubscription());
           // 0.1.8: auto-detect the device IANA zone and record it — the
           // single operator's device IS the delivery zone. Silent unless the
           // zone changed (then it toasts once).
@@ -576,65 +585,131 @@
           return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
         },
 
-        async checkSubscription() {
-          if (!('serviceWorker' in navigator)) return;
+        /** Get the active worker's push manager without waiting indefinitely on setup. */
+        async getPushManager() {
+          let timer;
           try {
-            const reg = await navigator.serviceWorker.ready;
-            const sub = await reg.pushManager.getSubscription();
-            this.subscribed = !!sub;
-          } catch (e) {
-            console.error('Error checking subscription:', e);
+            const reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('Worker not ready')), 5000);
+              })
+            ]);
+            if (!reg.pushManager) throw new Error('Push is not supported');
+            return reg.pushManager;
+          } finally { clearTimeout(timer); }
+        },
+
+        /** Send a subscription update and require server acknowledgement. */
+        async postPushUpdate(path, data) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          try {
+            const response = await fetch(path, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data), signal: controller.signal, redirect: 'error'
+            });
+            if (!response.ok) throw new Error(`Server returned ${response.status}`);
+          } finally { clearTimeout(timer); }
+        },
+
+        /** Repair a server registration without creating or changing a browser subscription. */
+        async checkSubscription() {
+          if (this.notificationBusy || (this.isIOS() && !this.isStandalone())) return;
+          if (!('serviceWorker' in navigator) || typeof Notification === 'undefined') return;
+          if (Notification.permission !== 'granted') {
+            this.notificationStatus = Notification.permission === 'denied' ? 'Blocked' : 'Off';
+            return;
+          }
+
+          this.notificationBusy = true;
+          try {
+            const manager = await this.getPushManager();
+            const sub = await manager.getSubscription();
+            this.hasLocalPush = !!sub;
+            this.notificationStatus = 'Off';
+            if (sub) {
+              await this.postPushUpdate('/api/subscribe', sub.toJSON());
+              this.notificationStatus = 'On';
+            }
+          } catch {
+            this.notificationStatus = 'Unverified';
+          } finally {
+            this.notificationBusy = false;
           }
         },
 
-        /** Show install guidance before attempting to change push settings. */
-        async toggleNotifications() {
-          // An iOS tab may lack push support precisely because it isn't installed.
+        /** Toggle verified push or retry setup; optionally opt out before verification. */
+        async toggleNotifications(turnOff = false) {
           if (this.isIOS() && !this.isStandalone()) {
             this.iosHelpVisible = true;
             return;
           }
-
-          if (!('serviceWorker' in navigator)) {
+          if (!('serviceWorker' in navigator) || typeof Notification === 'undefined') {
             this.showToast('Push notifications are not supported in this browser.');
             return;
           }
+          if (this.notificationBusy) return;
 
+          const disabling = turnOff || this.subscribed;
+          this.notificationBusy = true;
           try {
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') {
-              this.showToast('Notifications blocked — allow them in browser settings to subscribe.');
+            if (!disabling) {
+              // Request only from a user gesture, before awaiting worker or network work.
+              const permission = Notification.permission === 'default'
+                ? await Notification.requestPermission() : Notification.permission;
+              if (permission !== 'granted') {
+                this.notificationStatus = permission === 'denied' ? 'Blocked' : 'Off';
+                this.showToast(permission === 'denied'
+                  ? 'Notifications blocked — allow them in browser settings.'
+                  : 'Notifications weren’t enabled. You can try again.');
+                return;
+              }
+            }
+
+            const manager = await this.getPushManager();
+            let sub = await manager.getSubscription();
+            this.hasLocalPush = !!sub;
+            if (disabling) {
+              if (sub && !(await sub.unsubscribe()) && await manager.getSubscription()) {
+                throw new Error('Browser subscription is still active');
+              }
+              this.hasLocalPush = false;
+              this.notificationStatus = 'Off';
+              if (sub) {
+                try {
+                  await this.postPushUpdate('/api/unsubscribe', { endpoint: sub.endpoint });
+                } catch {
+                  this.showToast('Notifications off here; server cleanup could not be confirmed.');
+                  return;
+                }
+              }
+              this.showToast('Notifications off');
               return;
             }
 
-            const reg = await navigator.serviceWorker.ready;
-            let sub = await reg.pushManager.getSubscription();
-
-            if (sub) {
-              await sub.unsubscribe();
-              await fetch('/api/unsubscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ endpoint: sub.endpoint })
-              });
-              this.subscribed = false;
-              this.showToast('Notifications off');
-            } else {
-              sub = await reg.pushManager.subscribe({
+            if (!sub) {
+              if (!this.vapidPublicKey) {
+                this.notificationStatus = 'Off';
+                this.showToast('Notifications aren’t configured on this server.');
+                return;
+              }
+              sub = await manager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: this.urlBase64ToUint8Array(this.vapidPublicKey)
               });
-              await fetch('/api/subscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(sub.toJSON())
-              });
-              this.subscribed = true;
-              this.showToast('Notifications on');
+              this.hasLocalPush = true;
             }
-          } catch (e) {
-            console.error('Push error:', e);
-            this.showToast('Something went wrong. Please try again.');
+            await this.postPushUpdate('/api/subscribe', sub.toJSON());
+            this.notificationStatus = 'On';
+            this.showToast('Notifications on');
+          } catch {
+            this.notificationStatus = 'Unverified';
+            this.showToast(disabling
+              ? 'Couldn’t turn off notifications. Please try again.'
+              : 'Couldn’t verify notification setup. Check your connection and try again.');
+          } finally {
+            this.notificationBusy = false;
           }
         }
       };

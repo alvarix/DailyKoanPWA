@@ -207,7 +207,9 @@ def api_subscribe():
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "INSERT OR REPLACE INTO subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?)",
+        "INSERT INTO subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?) "
+        "ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth "
+        "WHERE subscriptions.p256dh != excluded.p256dh OR subscriptions.auth != excluded.auth",
         (endpoint, p256dh, auth),
     )
     conn.commit()
