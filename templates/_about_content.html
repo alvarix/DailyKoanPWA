@@ -6,8 +6,10 @@
   <p><a href="https://alvarsirlin.com">Alvar Sirlin</a> · <a href="mailto:alvar@alvarsirlin.com">alvar@alvarsirlin.com</a></p>
   <h2>How progression works</h2>
   <p><strong>Hold</strong> saves your place on this device. Next Koan moves through the available cases in collection and case order. <strong>Daily</strong> picks one case based on the UTC date; it doesn’t advance your Hold bookmark.</p>
-  <h2>Koan index</h2>
+  <p>To move your bookmark, open the koan you want and choose <strong>Set bookmark here</strong> below the reading. This saves it on this device and switches to Hold. Browsing alone won’t move it.</p>
+  <h2 id="koan-index-title" tabindex="-1">Koan index</h2>
   <p>The app currently contains {{ total_koans }} koans, not the complete traditional collections. Case numbers refer to positions within the source collections; standalone readings have no case number. Opening a koan here won’t change your bookmark.</p>
+  <span id="saved-marker" hidden> (saved)</span>
   <p id="saved-position">No saved position on this device.</p>
   <meter id="position-meter" min="0" max="{{ total_koans }}" value="0" aria-labelledby="saved-position" hidden></meter>
   {% for name, entries in groups %}
@@ -31,7 +33,9 @@
     const link = document.querySelector(`[data-koan-index="${raw}"]`);
     if (!link) return;
     document.getElementById('saved-position').textContent = `Saved koan: ${link.dataset.position} of ${meter.max} in this app · ${link.textContent}`;
-    link.insertAdjacentText('afterend', ' (saved)');
+    const marker = document.getElementById('saved-marker');
+    link.after(marker);
+    marker.hidden = false;
     meter.value = Number(link.dataset.position);
     meter.hidden = false;
   }

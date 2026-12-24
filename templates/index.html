@@ -57,13 +57,21 @@
     html.dark { background-color: #1a1714; }
     body { -webkit-tap-highlight-color: transparent; }
     .koan-body { text-wrap: pretty; }
-    #about-dialog { margin: auto; width: min(42rem, 92vw); max-height: 85vh; overflow: auto; background: #faf7f2; color: #241e19; border-radius: 1rem; padding: 1.5rem; }
+    #about-dialog { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none; height: calc(100% - 3rem); height: calc(100dvh - max(3rem, env(safe-area-inset-top))); max-height: none; overflow: auto; overscroll-behavior: contain; background: #faf7f2; color: #241e19; border-radius: 1rem 1rem 0 0; padding: 1rem 1.5rem max(2rem, env(safe-area-inset-bottom)); }
+    #about-dialog :is(form, article) { max-width: 42rem; margin-inline: auto; }
+    #koan-index-title { scroll-margin-top: 3.5rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      #about-dialog[open] { animation: open-drawer .2s ease-out; }
+      @keyframes open-drawer { from { transform: translateY(100%); } }
+    }
     #about-dialog::backdrop { background: rgb(28 24 20 / 65%); }
     .dark #about-dialog { background: #211d19; color: #ece7e0; }
     #about-dialog h1 { font-size: 1.5rem; font-weight: 600; }
     #about-dialog :is(h2, h3) { margin-top: 1.5rem; font-weight: 600; }
     #about-dialog p, #about-dialog li { margin-top: .5rem; }
     #about-dialog a { text-decoration: underline; text-underline-offset: .2em; }
+    #about-dialog a[data-koan-index] { text-decoration: none; }
+    #about-dialog a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     [x-cloak] { display: none !important; }
   </style>
 </head>
@@ -208,6 +216,11 @@
         Next Koan
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </a>
+      <button type="button" @click="setBookmarkHere({{ koan.slot }})"
+              title="Save this koan on this device and switch to Hold mode"
+              class="px-5 py-2.5 text-sm font-medium text-ink-800 dark:text-[#cfc7be] bg-paper-100 dark:bg-[#241f1c] border border-paper-200 dark:border-[#38312d] rounded-full">
+        Set bookmark here
+      </button>
       <button @click="randomKoan()"
               class="flex items-center gap-2.5 px-5 py-2.5 text-sm font-medium text-ink-600 dark:text-[#a89f96] bg-paper-100 dark:bg-[#241f1c] hover:bg-paper-200 dark:hover:bg-[#2c2724] border border-paper-200 dark:border-[#38312d] rounded-full transition-colors">
         Random Koan
@@ -219,8 +232,8 @@
           <path d="m18 14 4 4-4 4"/>
         </svg>
       </button>
-      <a href="{{ url_for('contents', _anchor=collection_anchor or 'standalone') }}"
-         class="px-5 py-2.5 text-sm font-medium text-ink-600 dark:text-[#a89f96] underline underline-offset-4 hover:text-ink-800 dark:hover:text-[#cfc7be]">
+      <a href="{{ url_for('contents', _anchor=collection_anchor or 'standalone') }}" data-drawer-section="index" aria-haspopup="dialog" aria-controls="about-dialog"
+         class="px-5 py-2.5 text-sm font-medium text-ink-600 dark:text-[#a89f96] hover:text-ink-800 dark:hover:text-[#cfc7be]">
         Contents
       </a>
     </div>
@@ -262,7 +275,7 @@
         </button>
       </div>
 
-      <a href="{{ url_for('about') }}" id="about-trigger" aria-haspopup="dialog" aria-controls="about-dialog" class="block mb-9 underline underline-offset-4">About &amp; koan index</a>
+      <a href="{{ url_for('about') }}" data-drawer-section="about" aria-haspopup="dialog" aria-controls="about-dialog" class="block mb-9 underline underline-offset-4">About &amp; koan index</a>
 
       <!-- The floating bell and drawer switch share the same notification state. -->
       <p class="text-xs tracking-widest uppercase text-ink-600 dark:text-[#a89f96] mb-3">Notifications</p>
@@ -349,13 +362,23 @@
     {% include '_about_content.html' %}
   </dialog>
   <script>
-    // Keep the link as a direct-page fallback if the browser lacks dialog support.
-    document.getElementById('about-trigger').addEventListener('click', event => {
+    /** Open the requested drawer section, preserving modified clicks and direct links. */
+    function openReaderDrawer(event) {
       const panel = document.getElementById('about-dialog');
       if (!panel.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       panel.showModal();
       event.preventDefault();
-    });
+      if (event.currentTarget.dataset.drawerSection === 'index') {
+        const heading = document.getElementById('koan-index-title');
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      } else {
+        panel.scrollTop = 0;
+      }
+    }
+    for (const trigger of document.querySelectorAll('[data-drawer-section]')) {
+      trigger.addEventListener('click', openReaderDrawer);
+    }
   </script>
 
   <!-- iOS help modal -->
@@ -508,6 +531,23 @@
         },
 
         // --- Koan navigation ---
+
+        /** Save the displayed case, not its position in the current reading order.
+         * @param {number} slot - Permanent slot of the case displayed by the reader.
+         */
+        async setBookmarkHere(slot) {
+          try {
+            localStorage.setItem('dk-index', String(slot));
+            localStorage.setItem('dk-mode', 'held');
+          } catch {
+            this.showToast('Could not save the bookmark on this device.');
+            return;
+          }
+          this.mode = 'held';
+          await this.saveNotificationSnapshot('held');
+          showSavedPosition();
+          this.showToast('Bookmark saved on this device. Hold mode is on.');
+        },
 
         /** Read the bookmark's permanent slot, independent of reading order. */
         heldIndex() {

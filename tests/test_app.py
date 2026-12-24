@@ -238,6 +238,8 @@ class AppTestCase(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             page = html.unescape(response.get_data(as_text=True))
             reading = page.split("<main ", 1)[1].split("</main>", 1)[0]
+            slot = target["slot"]
+            self.assertIn(f'@click="setBookmarkHere({slot})"', reading)
             self.assertIn(target["title"], reading)
             self.assertNotIn(new_case["title"], reading)
             self.assertEqual(self.client.get("/koan/id/no-such-case").status_code, 404)

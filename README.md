@@ -18,10 +18,10 @@ Open <http://127.0.0.1:5000>. Press `Ctrl+C` to stop. First time here? Follow [G
 
 ## Features
 
-- **Held or Daily koan**: Hold keeps your reading position on this device. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
+- **Held or Daily koan**: Hold keeps your reading position on this device. Open any case and choose **Set bookmark here** to save it and switch to Hold. Next advances in order; Random lets you browse without moving the bookmark. Daily rotates deterministically by UTC date. Change modes in the drawer.
 - **Delivery as data**: the push arrives once a day at your chosen local time (`push_time` + `push_timezone` in the drawer, DST-correct); the systemd timer ticks hourly and the settings gate decides which tick sends
 - **Ordered progression**: Next steps through the current reading order (Mumonkan → Blue Cliff Record → others); Random browses without moving the bookmark.
-- **About and index**: view the app's history, progression, and saved position from the settings drawer
+- **About and index**: **Settings → About & koan index** opens a bottom drawer at the introduction. **Contents** beside Next opens the same drawer at the koan index. Close it or press Escape to return to the reader; `/about` and `/contents` also work as direct links.
 - **Push Notifications**: iOS Home Screen apps (16.4+) and compatible desktop browsers. The bell shows On after the server confirms registration; Unverified means the app could not confirm setup. On does not guarantee that the next alert will be displayed.
 - **Contents**: browse all 48 *Mumonkan* cases, all 100 *Blue Cliff Record* cases, and seven standalone readings. Opening a case from Contents doesn’t move your held bookmark. Each numbered case includes source-linked English paraphrases of its verse and selected commentary. These are not complete translations of the editions’ apparatus. See the [editorial notes](docs/013--llm--status--commentary-and-verses.md).
 - **Full Koan Page**: Title, source, dual commentary, and verse — collapsed by default, calm to open

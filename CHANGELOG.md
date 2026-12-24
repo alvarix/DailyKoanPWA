@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+- Add **Set bookmark here** to save the displayed koan on this device and switch to Hold without leaving the reading.
+
 - Restore missing server registrations on app launch without prompting or replacing the browser subscription. Repeated registrations preserve the existing subscription ID and creation time.
 - Show notifications as On only after the server confirms registration, or Unverified when setup cannot be confirmed.
-- Open About and its read-only koan index in a popover from Settings, without leaving the current reading. `/about` remains available as a standalone page.
+- Open About and Contents in the same bottom drawer without leaving the current reading. Contents opens at the koan index, without link underlines; About explains how to move the bookmark. `/about` and `/contents` remain available as standalone pages.
 - Link the reader’s alfApp credit to Alvar Sirlin’s website.
 - Link the existing cat icon as the browser favicon on both pages.
 - Show iOS install instructions before checking browser push support.

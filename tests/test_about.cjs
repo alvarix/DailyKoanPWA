@@ -10,14 +10,14 @@ const script = template.match(/function showSavedPosition\(\) \{[\s\S]*?\n\s*sho
 function displayBookmark(saved, blocked = false) {
   const meter = { max: 3, value: 0, hidden: true };
   const position = { textContent: 'No saved position on this device.' };
+  const marker = { hidden: true };
   const links = Array.from({ length: 3 }, (_, index) => ({
     textContent: `Koan ${index}`,
     dataset: { position: index + 1 },
-    suffix: '',
-    insertAdjacentText(_where, text) { this.suffix += text; },
+    after(node) { node.link = this; },
   }));
   const document = {
-    getElementById(id) { return id === 'position-meter' ? meter : position; },
+    getElementById(id) { return { 'position-meter': meter, 'saved-position': position, 'saved-marker': marker }[id]; },
     querySelector(selector) {
       const match = selector.match(/data-koan-index="(\d+)"/);
       const slots = [42, 8, 15];
@@ -29,15 +29,38 @@ function displayBookmark(saved, blocked = false) {
     setItem() { throw Error('About must not write the bookmark'); },
   };
   vm.runInNewContext(script, { document, localStorage });
-  return { meter, position, links };
+  return { meter, position, links, marker };
 }
 
+test('both drawer links open the requested section; modified clicks keep their URL', () => {
+  const reader = readFileSync(new URL('../templates/index.html', `file://${__filename}`), 'utf8');
+  const handler = reader.match(/function openReaderDrawer\(event\) \{[\s\S]*?\n    \}/)[0];
+  const panel = { opens: 0, scrollTop: 80, showModal() { this.opens++; } };
+  const heading = { focus() { this.focused = true; }, scrollIntoView() { this.scrolled = true; } };
+  const click = vm.runInNewContext(`${handler}; openReaderDrawer`, {
+    document: { getElementById: id => ({ 'about-dialog': panel, 'koan-index-title': heading })[id] },
+  });
+  const event = section => ({ currentTarget: { dataset: { drawerSection: section } }, preventDefault() { this.prevented = true; } });
+  const index = event('index');
+  click(index);
+  assert.ok(index.prevented && heading.focused && heading.scrolled);
+  const about = event('about');
+  click(about);
+  assert.ok(about.prevented);
+  assert.equal(panel.scrollTop, 0);
+  const modified = { ...event('index'), ctrlKey: true };
+  click(modified);
+  assert.equal(modified.prevented, undefined);
+  assert.equal(panel.opens, 2);
+});
+
 test('saved bookmark highlights the correct link and progress', () => {
-  const { meter, position, links } = displayBookmark('8');
+  const { meter, position, links, marker } = displayBookmark('8');
   assert.equal(position.textContent, 'Saved koan: 2 of 3 in this app · Koan 1');
   assert.equal(meter.value, 2);
   assert.equal(meter.hidden, false);
-  assert.equal(links[1].suffix, ' (saved)');
+  assert.equal(marker.link, links[1]);
+  assert.equal(marker.hidden, false);
 });
 
 test('missing stable slot never highlights a different koan', () => {
@@ -47,8 +70,8 @@ test('missing stable slot never highlights a different koan', () => {
 
 test('missing, invalid or inaccessible bookmark is not falsely highlighted', () => {
   for (const [saved, blocked] of [[null, false], ['oops', false], ['1', true]]) {
-    const { meter, links } = displayBookmark(saved, blocked);
+    const { meter, marker } = displayBookmark(saved, blocked);
     assert.equal(meter.hidden, true);
-    assert.ok(links.every(link => link.suffix === ''));
+    assert.equal(marker.hidden, true);
   }
 });
