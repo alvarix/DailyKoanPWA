@@ -1,0 +1,26 @@
+/* The track spans the whole reading list; only the fill represents the bookmark. */
+#position-meter {
+  --track: #e3dcd2;
+  --outline: #87796a;
+  --fill: #755128;
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: min(100%, 20rem);
+  height: 0.875rem;
+  margin-block: 0.5rem 1rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: 1rem;
+  background: var(--track);
+}
+.dark #position-meter {
+  --track: #494139;
+  --outline: #a29688;
+  --fill: #eac68f;
+}
+#position-meter[hidden] { display: none; }
+#position-meter::-webkit-meter-bar { height: 100%; border: 0; background: var(--track); box-shadow: none; }
+#position-meter::-webkit-meter-optimum-value { background: var(--fill); }
+#position-meter::-moz-meter-bar { background: var(--fill); }

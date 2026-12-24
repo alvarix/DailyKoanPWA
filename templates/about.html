@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="/static/icon-192.png">
+  <link rel="stylesheet" href="{{ url_for('static', filename='bookmark-meter.css') }}">
   <title>About · Daily Koan</title>
   {% include '_theme.html' %}
   <style>
@@ -12,7 +13,6 @@
     .dark body { background: #1a1714; color: #ece7e0; }
     main { max-width: 42rem; margin-inline: auto; padding: 2rem 1.5rem; }
     a { color: inherit; text-underline-offset: .2em; }
-    meter { width: min(100%, 20rem); }
     li { padding-block: .25rem; }
   </style>
 </head>
