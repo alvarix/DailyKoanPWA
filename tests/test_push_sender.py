@@ -65,7 +65,7 @@ class TestNudge(unittest.TestCase):
                 "body": "Your koan awaits.",
                 "dailyBody": "Today’s text",
                 "icon": "/static/icon-192.png",
-                "badge": "/static/badge-72.png",
+                "badge": "/static/badge-72-v2.png",
                 "data": {"url": "/"},
             },
         )

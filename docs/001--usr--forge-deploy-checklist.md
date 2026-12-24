@@ -18,7 +18,7 @@
 
 - [ ] Run `init_vapid.py` → generates `vapid_private.pem` + `vapid_public.pem`
 - [ ] Run `init_db.py` → creates `subscriptions.db`
-- [ ] Run `init_icons.py` → generates `static/icon-*.png` + `static/badge-72.png`
+- [ ] Run `init_icons.py` → generates `static/icon-*.png` + `static/badge-72-v2.png`
 - [ ] Verify all generated files exist in `current/`
 
 ## nginx Configuration

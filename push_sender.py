@@ -87,7 +87,7 @@ def build_payload(daily_body):
         "body": "Your koan awaits.",
         "dailyBody": daily_body,
         "icon": "/static/icon-192.png",
-        "badge": "/static/badge-72.png",
+        "badge": "/static/badge-72-v2.png",
         "data": {"url": "/"},
     }
 

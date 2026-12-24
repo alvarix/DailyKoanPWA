@@ -28,7 +28,7 @@ history) forced explicit rules about what lives where.
 ├── push_sender.py           # timer-run sender
 ├── koans.json               # source data (load-bearing order — indices into it are stored)
 ├── templates/index.html     # Jinja template
-├── static/                  # manifest.json, sw.js, generated icon-*.png / badge-72.png
+├── static/                  # manifest.json, sw.js, generated icon-*.png / badge-72-v2.png
 ├── venv/                    # virtualenv (gitignored)
 ├── subscriptions.db         # SQLite (gitignored)
 ├── vapid_private.pem        # 0600 (gitignored, irreplaceable — see data-model ADR)

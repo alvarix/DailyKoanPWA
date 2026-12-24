@@ -72,7 +72,7 @@ async function showKoanNotification(event) {
     await self.registration.showNotification('', {
     body,
     icon: data.icon || '/static/icon-192.png',
-    badge: data.badge || '/static/badge-72.png',
+    badge: data.badge || '/static/badge-72-v2.png',
     data: { url: '/' },
     tag: 'daily-koan',
     renotify: false,

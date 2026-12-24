@@ -37,7 +37,7 @@ This is a **mobile operating-system notification-delivery problem** for a Web Pu
 2. **Browser-vs-installed-PWA channel mismatch.** If the user has not added the PWA to the Home Screen, Android routes the alert through Chrome's notification channel. If it is installed, the alert uses the app's own WebAPK channel. Permission prompts, importance levels, and icon treatment differ between the two.
 3. **Adaptive icon cropping.** Android launchers and the notification shade crop icons to manufacturer-specific shapes (circle, squircle, rounded rectangle). The current `/static/icon-192.png` may lose content around the edges if it was designed for a square canvas with tight margins.
 4. **Battery/background restrictions.** Samsung, Xiaomi, OnePlus, and others throttle or suspend background browser processes. A Web Push event that reaches the device can still be dropped if Chrome cannot wake the service worker before the OS kills it.
-5. **Badge color/contrast.** The `/static/badge-72.png` is used as the status-bar icon. Android expects a small, high-contrast, mostly-white-on-transparent monochrome icon. A colorful or detailed badge renders as an indistinct gray blob on some devices.
+5. **Badge color/contrast.** The `/static/badge-72-v2.png` is used as the status-bar icon. Android expects a small, high-contrast, mostly-white-on-transparent monochrome icon. A colorful or detailed badge renders as an indistinct gray blob on some devices.
 
 ### Architectural Pattern
 
@@ -67,7 +67,7 @@ const today = new Date().toISOString().slice(0, 10);
 const options = {
   body: data.body || 'A new koan awaits.',
   icon: data.icon || '/static/icon-192.png',
-  badge: data.badge || '/static/badge-72.png',
+  badge: data.badge || '/static/badge-72-v2.png',
   data: data.data || { url: '/' },
   tag: `daily-koan-${today}`,
   renotify: true,

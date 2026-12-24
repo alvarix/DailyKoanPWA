@@ -34,5 +34,5 @@ if __name__ == "__main__":
         sys.exit(1)
     make_icon(192, "#1c1917", "static/icon-192.png")
     make_icon(512, "#1c1917", "static/icon-512.png")
-    make_icon(72, "#1c1917", "static/badge-72.png")
+    make_icon(72, "#1c1917", "static/badge-72-v2.png")
     print("Done.")
