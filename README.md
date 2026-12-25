@@ -34,7 +34,7 @@ The bookmark meter shows your position **within the bookmarked collection**, not
 
 ### Which icon do I change?
 
-- `static/apple-touch-icon-v3.png`: iOS Home Screen artwork. Export a 180×180 PNG from the current art and change its filename and all `apple-touch-icon` links when replacing it. Verify the new URL and Safari’s **Share → Add to Home Screen** preview after deployment; an existing tile may keep its install-time image.
+- `static/apple-touch-icon-v4.png`: iOS Home Screen artwork. Export a 180×180 PNG from the current art and change its filename and all `apple-touch-icon` links when replacing it. Verify the new URL and Safari’s **Share → Add to Home Screen** preview after deployment; an existing tile may keep its install-time image.
 - `static/icon-192.png`: reader/About favicon, smaller PWA manifest icon and requested notification icon where supported. `static/icon-512.png` is the larger manifest icon and the source for the current Apple touch export.
 - `static/badge-72-v2.png`: small notification badge where supported, **not** the iOS Home Screen icon or the numeric unread count. `static/avatar-cat.svg` is artwork, not a runtime icon URL.
 

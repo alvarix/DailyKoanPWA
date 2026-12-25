@@ -169,17 +169,19 @@ class AppTestCase(unittest.TestCase):
         """Safari should receive the new touch icon URL from every install entry."""
         import struct
 
-        path = '/static/apple-touch-icon-v3.png'
-        for url in ('/', '/contents', '/about'):
+        path = "/static/apple-touch-icon-v4.png"
+        for url in ("/", "/contents", "/about"):
             with self.subTest(url=url):
-                self.assertIn(f'rel="apple-touch-icon" sizes="180x180" href="{path}"',
-                              self.client.get(url).get_data(as_text=True))
+                self.assertIn(
+                    f'rel="apple-touch-icon" sizes="180x180" href="{path}"',
+                    self.client.get(url).get_data(as_text=True),
+                )
         with self.client.get(path) as icon:
             self.assertEqual(icon.status_code, 200)
-            self.assertEqual(icon.mimetype, 'image/png')
+            self.assertEqual(icon.mimetype, "image/png")
             header = icon.get_data()[:24]
-            self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n')
-            self.assertEqual(struct.unpack('>II', header[16:24]), (180, 180))
+            self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack(">II", header[16:24]), (180, 180))
 
     def test_pages_link_to_served_favicon(self):
         """Both pages expose the committed icon to ordinary browser tabs."""

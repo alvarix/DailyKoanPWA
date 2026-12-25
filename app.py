@@ -110,7 +110,9 @@ def _render_koan(koans, idx, *, is_home=False, held_missing=False):
         held_seed=seed,
         held_missing=held_missing,
         vapid_public_key=VAPID_PUBLIC_KEY,
-        notification_cases={k["slot"]: {"title": k["title"], "body": k["koan_text"]} for k in koans},
+        notification_cases={
+            k["slot"]: {"title": k["title"], "body": k["koan_text"]} for k in koans
+        },
         push_time=settings.get("push_time", "08:00"),
         push_timezone=settings.get("push_timezone", "America/New_York"),
     )

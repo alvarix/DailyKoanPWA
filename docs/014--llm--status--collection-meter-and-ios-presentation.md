@@ -2,7 +2,7 @@
 
 The reader and About now use the same shelves as Contents: Mumonkan, Blue Cliff Record, and Standalone koans. Each bookmark still uses its existing permanent slot. Only the displayed numerator, denominator, and label change; no bookmark migration is needed.
 
-The reader, Contents, and About advertise `/static/apple-touch-icon-v3.png`, an opaque 180×180 PNG exported from the 512px artwork. Renaming the push badge does not change this install icon. See the icon map in `README.md`.
+The reader, Contents, and About advertise `/static/apple-touch-icon-v4.png`, an opaque 180×180 PNG exported from the 512px artwork. Renaming the push badge does not change this install icon. See the icon map in `README.md`.
 
 Worker `daily-koan-v7` uses the held snapshot’s title with its held text, or the sender’s public Daily title with its Daily text. When the matching title is missing, it stays blank rather than substituting an unrelated koan. iOS can still show its own app/source attribution; web content does not control that line.
 
