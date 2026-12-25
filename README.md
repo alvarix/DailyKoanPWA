@@ -30,6 +30,14 @@ Open <http://127.0.0.1:5000>. Press `Ctrl+C` to stop. First time here? Follow [G
 - **Modern Stack, Zero Build Step**: Tailwind, Alpine.js, and HTMX served from CDN; no npm build required
 - **Self-Hostable**: < $6/mo on a DigitalOcean droplet
 
+The bookmark meter shows your position **within the bookmarked collection**, not the number of koans you have read.
+
+### Which icon do I change?
+
+- `static/apple-touch-icon-v3.png`: iOS Home Screen artwork. Export a 180×180 PNG from the current art and change its filename and all `apple-touch-icon` links when replacing it. Verify the new URL and Safari’s **Share → Add to Home Screen** preview after deployment; an existing tile may keep its install-time image.
+- `static/icon-192.png`: reader/About favicon, smaller PWA manifest icon and requested notification icon where supported. `static/icon-512.png` is the larger manifest icon and the source for the current Apple touch export.
+- `static/badge-72-v2.png`: small notification badge where supported, **not** the iOS Home Screen icon or the numeric unread count. `static/avatar-cat.svg` is artwork, not a runtime icon URL.
+
 ## Getting Started
 
 1. Clone the repo

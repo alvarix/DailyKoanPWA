@@ -58,12 +58,13 @@ class TestDeliveryGate(unittest.TestCase):
 
 
 class TestNudge(unittest.TestCase):
-    def test_trigger_has_public_daily_text_and_no_title(self):
+    def test_trigger_has_public_daily_title_and_text(self):
         self.assertEqual(
-            build_payload("Today’s text"),
+            build_payload("Today’s text", "Today’s case"),
             {
                 "body": "Your koan awaits.",
                 "dailyBody": "Today’s text",
+                "dailyTitle": "Today’s case",
                 "icon": "/static/icon-192.png",
                 "badge": "/static/badge-72-v2.png",
                 "data": {"url": "/"},

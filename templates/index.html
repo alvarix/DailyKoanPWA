@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='bookmark-meter.css') }}">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/static/icon-192.png">
-  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon-v3.png') }}">
 
   <style>
     html { background-color: #faf9f6; }
@@ -607,9 +607,9 @@
             const cache = await caches.open('daily-koan-notification-v1');
             // Read after opening the cache so delayed writes use the latest bookmark.
             if (mode !== localStorage.getItem('dk-mode')) return;
-            const texts = {{ notification_texts | tojson }};
-            const body = mode === 'held' ? texts[this.heldIndex()] : null;
-            await cache.put('/__dk_notification__', new Response(JSON.stringify({ mode, body })));
+            const cases = {{ notification_cases | tojson }};
+            const held = mode === 'held' ? cases[this.heldIndex()] : null;
+            await cache.put('/__dk_notification__', new Response(JSON.stringify({ mode, ...held })));
           } catch (e) { /* Reading still works if notification storage is unavailable. */ }
         },
 

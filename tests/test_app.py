@@ -165,6 +165,22 @@ class AppTestCase(unittest.TestCase):
         self.assertIn(f"contains {TOTAL} koans", dialog)
         self.assertIn("mailto:alvar@alvarsirlin.com", dialog)
 
+    def test_ios_install_entries_advertise_the_versioned_180px_png(self):
+        """Safari should receive the new touch icon URL from every install entry."""
+        import struct
+
+        path = '/static/apple-touch-icon-v3.png'
+        for url in ('/', '/contents', '/about'):
+            with self.subTest(url=url):
+                self.assertIn(f'rel="apple-touch-icon" sizes="180x180" href="{path}"',
+                              self.client.get(url).get_data(as_text=True))
+        with self.client.get(path) as icon:
+            self.assertEqual(icon.status_code, 200)
+            self.assertEqual(icon.mimetype, 'image/png')
+            header = icon.get_data()[:24]
+            self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(struct.unpack('>II', header[16:24]), (180, 180))
+
     def test_pages_link_to_served_favicon(self):
         """Both pages expose the committed icon to ordinary browser tabs."""
         for url in ("/", "/about"):
@@ -187,7 +203,7 @@ class AppTestCase(unittest.TestCase):
         for retired in ("/api/next", "/api/mode", "In order", ">Random</button>"):
             self.assertNotIn(retired, page)
         with self.client.get("/sw.js") as worker:
-            self.assertIn("daily-koan-v6", worker.get_data(as_text=True))
+            self.assertIn("daily-koan-v7", worker.get_data(as_text=True))
 
     def test_deep_link_does_not_change_seed_and_missing_returns_404(self):
         response = self.client.get("/koan/4")

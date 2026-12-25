@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Show bookmark position within its collection (or the standalone shelf), never as a fraction of the whole library.
+- Use a versioned 180px Apple touch icon for iOS installation; the notification badge remains separate.
+
 - Add **Set bookmark here** to save the displayed koan on this device and switch to Hold without leaving the reading.
 
 - Restore missing server registrations on app launch without prompting or replacing the browser subscription. Repeated registrations preserve the existing subscription ID and creation time.
@@ -18,7 +21,7 @@
 - Add short-lived per-subscription push tracing and best-effort worker receipts without logging subscription secrets.
 
 - Hold now saves a bookmark on each device. Next advances it in order; Random and deep links leave it alone. The server no longer accepts shared progression changes.
-- Push notifications show the held koan’s text from the device (or today’s text in Daily mode). No custom title is set; tapping opens the app.
+- Push notifications show the held koan’s text from the device (or today’s text in Daily mode). Use the matching koan title when available; older snapshots and generic fallback text keep an empty title. The OS controls the app/source label. Tapping opens the app.
 - Settings migration v3 preserves the old bookmark as a one-time seed and leaves delivery settings, dedupe dates, and subscriptions intact.
 
 ### Ops (droplet: unattended upgrades + Brevo reports)

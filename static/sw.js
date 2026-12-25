@@ -3,8 +3,8 @@
  * Handles push notifications and basic caching.
  */
 
-// Refresh the offline HTML so its ordered slots match the expanded corpus.
-const CACHE_NAME = 'daily-koan-v6';
+// Refresh the offline reader so held snapshots include the matching case title.
+const CACHE_NAME = 'daily-koan-v7';
 const urlsToCache = [
   '/',
   '/static/manifest.json'
@@ -59,17 +59,23 @@ async function showKoanNotification(event) {
   }
 
   const received = reportPush(data.trace, 'received');
+  let title = '';
   let body = data.body || 'Your koan awaits.';
   try {
     const cache = await caches.open('daily-koan-notification-v1');
     const record = await cache.match('/__dk_notification__');
     const snapshot = record && await record.json();
-    if (snapshot?.mode === 'held' && snapshot.body) body = snapshot.body;
-    if (snapshot?.mode === 'daily' && data.dailyBody) body = data.dailyBody;
+    if (snapshot?.mode === 'held' && snapshot.body) {
+      body = snapshot.body;
+      title = snapshot.title || '';
+    } else if (snapshot?.mode === 'daily' && data.dailyBody) {
+      body = data.dailyBody;
+      title = data.dailyTitle || '';
+    }
   } catch { /* Still show a visible notification if storage was cleared. */ }
 
   try {
-    await self.registration.showNotification('', {
+    await self.registration.showNotification(title, {
     body,
     icon: data.icon || '/static/icon-192.png',
     badge: data.badge || '/static/badge-72-v2.png',

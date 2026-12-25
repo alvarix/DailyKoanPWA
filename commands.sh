@@ -57,7 +57,8 @@ with closing(connect()) as db:
 if subscription is None:
     sys.exit("Subscription ID not found; no push sent.")
 koans = load_koans()
-payload = build_payload(koans[daily_index(len(koans))]["koan_text"])
+daily = koans[daily_index(len(koans))]
+payload = build_payload(daily["koan_text"], daily["title"])
 result = traced_send(subscription, payload, VAPID_PRIVATE_PATH)
 print("accepted" if result is True else "gone" if result is False else "failed")
 sys.exit(0 if result is True else 1)

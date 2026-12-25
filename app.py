@@ -4,7 +4,6 @@
 import os
 import re
 import warnings
-from itertools import groupby
 from urllib.parse import urlparse
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
@@ -104,14 +103,14 @@ def _render_koan(koans, idx, *, is_home=False, held_missing=False):
         collection_anchor=CONTENTS_COLLECTIONS.get(koans[idx].get("group")),
         koan_index=idx,
         reading_slots=reading_slots,
-        groups=_about_groups(koans),
+        groups=_reading_groups(koans).items(),
         total_koans=len(koans),
         next_slot=reading_slots[(idx + 1) % len(koans)],
         is_home=is_home,
         held_seed=seed,
         held_missing=held_missing,
         vapid_public_key=VAPID_PUBLIC_KEY,
-        notification_texts={koan["slot"]: koan["koan_text"] for koan in koans},
+        notification_cases={k["slot"]: {"title": k["title"], "body": k["koan_text"]} for k in koans},
         push_time=settings.get("push_time", "08:00"),
         push_timezone=settings.get("push_timezone", "America/New_York"),
     )
@@ -124,14 +123,12 @@ def index():
     return _render_koan(koans, daily_index(len(koans)), is_home=True)
 
 
-def _about_groups(koans):
-    """Group ordered cases while retaining each case's position in the reader."""
-    return [
-        (name, list(entries))
-        for name, entries in groupby(
-            enumerate(koans), key=lambda entry: entry[1].get("group") or "Other sources"
-        )
-    ]
+def _reading_groups(koans):
+    """Use Contents' two numbered collections and standalone shelf in reading order."""
+    groups = {name: [] for name in (*CONTENTS_COLLECTIONS, "Standalone koans")}
+    for koan in koans:
+        groups.get(koan.get("group"), groups["Standalone koans"]).append(koan)
+    return groups
 
 
 @app.route("/about")
@@ -139,17 +136,15 @@ def about():
     """Serve the same About content for direct links and non-dialog browsers."""
     koans = load_koans()
     return render_template(
-        "about.html", groups=_about_groups(koans), total_koans=len(koans)
+        "about.html", groups=_reading_groups(koans).items(), total_koans=len(koans)
     )
 
 
 @app.route("/contents")
 def contents():
     """List published cases in source order without reading bookmark state."""
-    collections = {name: [] for name in CONTENTS_COLLECTIONS}
-    standalone = []
-    for koan in load_koans():
-        collections.get(koan.get("group"), standalone).append(koan)
+    collections = _reading_groups(load_koans())
+    standalone = collections.pop("Standalone koans")
     return render_template(
         "contents.html",
         collections=collections,

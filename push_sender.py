@@ -81,11 +81,12 @@ def remove_subscription(endpoint):
     print("Removed dead subscription")
 
 
-def build_payload(daily_body):
+def build_payload(daily_body, daily_title=""):
     """Build a trigger with public Daily text, never a held bookmark."""
     return {
         "body": "Your koan awaits.",
         "dailyBody": daily_body,
+        "dailyTitle": daily_title,
         "icon": "/static/icon-192.png",
         "badge": "/static/badge-72-v2.png",
         "data": {"url": "/"},
@@ -143,9 +144,8 @@ def main():
         return
 
     koans = load_koans()
-    payload = build_payload(
-        koans[daily_index(len(koans), now.date().isoformat())]["koan_text"]
-    )
+    daily = koans[daily_index(len(koans), now.date().isoformat())]
+    payload = build_payload(daily["koan_text"], daily["title"])
     subscriptions = get_subscriptions()
     print(f"Sending to {len(subscriptions)} subscription(s)...")
     print(f"Daily notification trigger for {local_date} ({settings['push_timezone']}).")

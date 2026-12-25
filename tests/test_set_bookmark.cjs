@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const template = fs.readFileSync(new URL('../templates/index.html', `file://${__filename}`), 'utf8');
 const app = template.match(/    function koanApp\(\) \{[\s\S]*?\n    \}/)[0]
-  .replace('{{ notification_texts | tojson }}', JSON.stringify({ 42: 'Chosen case' }))
+  .replace('{{ notification_cases | tojson }}', JSON.stringify({ 42: { title: 'Chosen title', body: 'Chosen case' } }))
   .replace(/\{\{[^}]+\}\}/g, 'null');
 
 /** Exercise the reader's bookmark and notification snapshot using local-only storage. */
@@ -31,7 +31,7 @@ test('explicit save switches Daily to Hold and snapshots the chosen slot', async
   assert.equal(values.get('dk-index'), '42');
   assert.equal(values.get('dk-mode'), 'held');
   assert.equal(state.mode, 'held');
-  assert.deepEqual(snapshot['/__dk_notification__'], { mode: 'held', body: 'Chosen case' });
+  assert.deepEqual(snapshot['/__dk_notification__'], { mode: 'held', title: 'Chosen title', body: 'Chosen case' });
 });
 
 test('blocked storage does not report a successful save', async () => {

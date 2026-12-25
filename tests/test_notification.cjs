@@ -24,18 +24,19 @@ async function deliver(snapshot, { trace, stages = [], displayError } = {}) {
   });
   let completed;
   listeners.push({
-    data: { json: () => ({ title: 'Ignored', body: 'Reminder', dailyBody: 'Today', trace }) },
+    data: { json: () => ({ dailyTitle: 'Daily case', body: 'Reminder', dailyBody: 'Today', trace }) },
     waitUntil: promise => { completed = promise; },
   });
   await completed;
   return notification;
 }
 
-test('held text wins over daily text with no custom title', async () => {
+test('held title and text stay paired; legacy snapshots do not use the daily title', async () => {
+  assert.deepEqual(await deliver({ mode: 'held', title: 'Held case', body: 'Held text' }), ['Held case', 'Held text', '/']);
   assert.deepEqual(await deliver({ mode: 'held', body: 'Held text' }), ['', 'Held text', '/']);
 });
 test('daily text and missing-snapshot fallback', async () => {
-  assert.deepEqual(await deliver({ mode: 'daily' }), ['', 'Today', '/']);
+  assert.deepEqual(await deliver({ mode: 'daily' }), ['Daily case', 'Today', '/']);
   assert.deepEqual(await deliver(null), ['', 'Reminder', '/']);
 });
 

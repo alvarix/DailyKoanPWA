@@ -13,7 +13,7 @@ function displayBookmark(saved, blocked = false) {
   const marker = { hidden: true };
   const links = Array.from({ length: 3 }, (_, index) => ({
     textContent: `Koan ${index}`,
-    dataset: { position: index + 1 },
+    dataset: { position: index === 2 ? 1 : index + 1, count: index === 2 ? 1 : 2, collection: index === 2 ? 'B' : 'A' },
     after(node) { node.link = this; },
   }));
   const document = {
@@ -56,7 +56,12 @@ test('both drawer links open the requested section; modified clicks keep their U
 
 test('saved bookmark highlights the correct link and progress', () => {
   const { meter, position, links, marker } = displayBookmark('8');
-  assert.equal(position.textContent, 'Saved koan: 2 of 3 in this app · Koan 1');
+  assert.equal(position.textContent, 'Bookmark: 2 of 2 in A · Koan 1');
+  assert.equal(meter.max, 2);
+  const other = displayBookmark('15');
+  assert.equal(other.meter.max, 1);
+  assert.equal(other.meter.value, 1);
+  assert.equal(other.position.textContent, 'Bookmark: 1 of 1 in B · Koan 2');
   assert.equal(meter.value, 2);
   assert.equal(meter.hidden, false);
   assert.equal(marker.link, links[1]);

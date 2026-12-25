@@ -1,4 +1,4 @@
-/* The track spans the whole reading list; only the fill represents the bookmark. */
+/* The track spans the bookmarked collection; the fill shows the saved position. */
 #position-meter {
   --track: #e3dcd2;
   --outline: #87796a;

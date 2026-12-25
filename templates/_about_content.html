@@ -11,12 +11,12 @@
   <p>The app currently contains {{ total_koans }} koans, not the complete traditional collections. Case numbers refer to positions within the source collections; standalone readings have no case number. Opening a koan here won’t change your bookmark.</p>
   <span id="saved-marker" hidden> (saved)</span>
   <p id="saved-position">No saved position on this device.</p>
-  <meter id="position-meter" min="0" max="{{ total_koans }}" value="0" aria-labelledby="saved-position" hidden></meter>
-  {% for name, entries in groups %}
+  <meter id="position-meter" min="0" max="1" value="0" aria-labelledby="saved-position" hidden></meter>
+  {% for name, entries in groups if entries %}
     <h3>{{ name }}</h3>
     <ul>
-      {% for index, koan in entries %}
-        <li>{% if name in ['Mumonkan', 'Blue Cliff Record', 'Book of Serenity'] and koan.order is defined %}Case {{ koan.order }} · {% endif %}<a href="{{ url_for('koan_by_index', index=koan.slot) }}" data-koan-index="{{ koan.slot }}" data-position="{{ index + 1 }}">{{ koan.title }}</a></li>
+      {% for koan in entries %}
+        <li>{% if name in ['Mumonkan', 'Blue Cliff Record', 'Book of Serenity'] and koan.order is defined %}Case {{ koan.order }} · {% endif %}<a href="{{ url_for('koan_by_index', index=koan.slot) }}" data-koan-index="{{ koan.slot }}" data-position="{{ loop.index }}" data-collection="{{ name }}" data-count="{{ loop.length }}">{{ koan.title }}</a></li>
       {% endfor %}
     </ul>
   {% endfor %}
@@ -29,10 +29,11 @@
     if (!/^\d+$/.test(saved ?? '')) return;
     const meter = document.getElementById('position-meter');
     const raw = Number(saved);
-    if (!Number.isSafeInteger(raw) || !meter.max) return;
+    if (!Number.isSafeInteger(raw)) return;
     const link = document.querySelector(`[data-koan-index="${raw}"]`);
     if (!link) return;
-    document.getElementById('saved-position').textContent = `Saved koan: ${link.dataset.position} of ${meter.max} in this app · ${link.textContent}`;
+    meter.max = Number(link.dataset.count);
+    document.getElementById('saved-position').textContent = `Bookmark: ${link.dataset.position} of ${meter.max} in ${link.dataset.collection} · ${link.textContent}`;
     const marker = document.getElementById('saved-marker');
     link.after(marker);
     marker.hidden = false;
